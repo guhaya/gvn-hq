@@ -1,0 +1,2842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GVN HQ">
+<link rel="preconnect" href="https://tlgudrtkdwzlynubsuiu.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<title>GVN HQ · Command Centre</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;650&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07080c; --text:#e8eef7; --muted:#8b96ad;
+    --line:rgba(255,255,255,.09); --glass:rgba(8,12,22,.72); --glass2:rgba(12,18,32,.58);
+    --amber:#f0b429; --amber2:#ffd56a; --blue:#4db8ff; --blue2:#7ad0ff;
+    --green:#34d399; --red:#ff6b6b; --teal:#2dd4bf; --purple:#c084fc; --rose:#fb7185;
+    --idle:#8a97b3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden;
+    font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;touch-action:none}
+  #stage{position:fixed;inset:0;z-index:0;touch-action:none}
+  #stage canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+  #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+  .panel{pointer-events:auto;touch-action:manipulation;background:var(--glass);border:1px solid var(--line);
+    backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+    box-shadow:0 12px 48px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03);border-radius:14px}
+
+  /* ===== loader ===== */
+  #loader{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%, #12161f 0%, #05060a 70%);transition:opacity .8s ease}
+  #loader.hide{opacity:0;pointer-events:none}
+  #loader .shield{width:86px;height:100px;margin-bottom:22px;filter:drop-shadow(0 0 18px rgba(240,180,41,.45))}
+  #loader h1{font-family:Cinzel,serif;font-weight:800;letter-spacing:.22em;font-size:22px;margin:0 0 8px;color:var(--amber2)}
+  #loader p{color:var(--muted);letter-spacing:.18em;text-transform:uppercase;font-size:11px;margin:0}
+  #loader .bar{width:220px;height:2px;background:#1c2230;margin-top:22px;border-radius:2px;overflow:hidden}
+  #loader .bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,transparent,var(--amber),transparent);animation:load 1.6s ease-in-out infinite}
+  @keyframes load{0%{transform:translateX(-120%)}100%{transform:translateX(420%)}}
+
+  /* ===== header ===== */
+  #top{position:absolute;left:16px;right:16px;top:12px;height:60px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand svg{width:32px;height:36px;filter:drop-shadow(0 0 8px rgba(240,180,41,.55))}
+  .wm{font-family:Cinzel,serif;font-weight:800;font-size:20px;letter-spacing:.14em;line-height:1}
+  .wm b{color:var(--amber);font-weight:800}
+  .sub{font-size:10px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-top:3px}
+  .pill{display:flex;align-items:center;gap:9px;padding:8px 20px;border-radius:999px;font-weight:600;font-size:14px;
+    border:1px solid transparent;letter-spacing:.04em;transition:background .4s,color .4s,border-color .4s}
+  .pill i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+  .pill.working{color:#6ee7b7;background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4)}
+  .pill.sleeping{color:#9db4e6;background:rgba(120,150,210,.12);border-color:rgba(120,150,210,.32)}
+  .pill.needs{color:#fcd34d;background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.38)}50%{box-shadow:0 0 0 9px rgba(251,191,36,0)}}
+  .hright{display:flex;justify-content:flex-end;align-items:center;gap:22px;min-width:0}
+  .mission{text-align:right;min-width:0}
+  #mTitle{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+  #mStage{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;margin-top:2px}
+  .clock{font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+  .clock em{font-style:normal;font-size:10px;color:var(--muted);letter-spacing:.16em;margin-left:6px;font-family:"IBM Plex Sans",sans-serif}
+
+  /* ===== side panel ===== */
+  #side{position:absolute;right:16px;top:84px;bottom:16px;width:352px;overflow:hidden;display:flex;flex-direction:column;padding:14px 14px 16px}
+  #side h2{margin:0 0 8px;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  #roster{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;max-height:38%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3348 transparent}
+  .trow{display:grid;grid-template-columns:10px 1fr auto;gap:2px 9px;align-items:center;padding:6px 9px;border-radius:9px;
+    background:var(--glass2);border:1px solid transparent;cursor:pointer;transition:border-color .2s,background .2s}
+  .trow:hover,.trow.on{border-color:rgba(77,184,255,.35);background:rgba(40,56,90,.55)}
+  .dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor;background:currentColor}
+  .trow .who{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trow .who small{font-weight:500;color:var(--muted);margin-left:6px;font-size:10.5px}
+  .trow .st{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .trow .task{grid-column:2 / -1;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .filters{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+  .filters button{pointer-events:auto;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 10.5px "IBM Plex Sans",sans-serif;
+    letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;cursor:pointer}
+  .filters button.on,.filters button:hover{color:var(--amber2);border-color:rgba(240,180,41,.45);background:rgba(240,180,41,.08)}
+  #log{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3348 transparent;display:flex;flex-direction:column;gap:6px}
+  .erow{padding:7px 9px;border-radius:9px;background:rgba(12,18,32,.45);border:1px solid transparent;font-size:12px}
+  .erow.fresh{border-color:rgba(77,184,255,.4);background:rgba(40,70,120,.28)}
+  .erow .meta{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);margin-bottom:3px}
+  .erow .meta b{color:var(--text);font-weight:600}
+  .erow .msg{color:#d0d7e6;line-height:1.4;word-break:break-word}
+  .empty{color:#66728f;font-size:13px;padding:16px 4px;text-align:center}
+
+  /* ===== holo card + approve ===== */
+  #card{position:absolute;left:16px;bottom:110px;width:380px;padding:16px 18px 18px;display:none;
+    border-color:rgba(77,184,255,.38);box-shadow:0 0 40px rgba(77,184,255,.12),0 16px 48px rgba(0,0,0,.5),inset 0 0 40px rgba(77,184,255,.04)}
+  #card.show{display:block;animation:holo .35s ease}
+  @keyframes holo{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  #card .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+  #card h3{margin:0;font-family:Cinzel,serif;font-size:18px;letter-spacing:.06em}
+  #card .zone{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+  #card .role{font-size:12px;color:var(--muted);margin-bottom:8px}
+  #card .kv{display:grid;grid-template-columns:76px 1fr;gap:4px 8px;font-size:12.5px;margin:8px 0}
+  #card .kv span{color:var(--muted)}
+  #card .recent{margin-top:10px;font-size:12px}
+  #card .recent div{padding:5px 0;border-top:1px solid var(--line);color:#c5cde0}
+  #card button.back{margin-top:12px;background:transparent;border:1px solid var(--line);color:var(--text);
+    font:500 12px "IBM Plex Sans",sans-serif;padding:6px 12px;border-radius:8px;cursor:pointer}
+  #card button.back:hover{border-color:var(--blue)}
+
+  #approve{position:absolute;left:16px;top:84px;width:420px;max-height:calc(100% - 200px);overflow-y:auto;padding:16px 18px 18px;display:none;
+    border-color:rgba(251,191,36,.4);box-shadow:0 0 40px rgba(251,191,36,.12),0 16px 48px rgba(0,0,0,.5)}
+  #approve.show{display:block}
+  #approve h2{margin:0 0 6px;font-family:Cinzel,serif;font-size:16px;letter-spacing:.1em;color:var(--amber2)}
+  #approve .wc{font-size:11px;color:var(--muted);margin-bottom:10px}
+  #draft{white-space:pre-wrap;font-size:13px;line-height:1.5;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:280px;overflow-y:auto}
+  #draft.none{color:var(--muted);font-style:italic}
+  .arow{display:flex;gap:8px;margin-top:12px}
+  #approve button,#approve input{font:500 13px "IBM Plex Sans",sans-serif}
+  #approve button{pointer-events:auto;border:0;border-radius:9px;padding:9px 16px;cursor:pointer}
+  #approve button.primary{background:linear-gradient(180deg,#f0b429,#d49a14);color:#1a1204;font-weight:650}
+  #approve button.warn{background:rgba(255,107,107,.15);color:#ffc0c0;border:1px solid rgba(255,107,107,.4)}
+  #approve input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px 12px;outline:none}
+  #approve input:focus{border-color:rgba(240,180,41,.5)}
+  #sendMsg{font-size:12px;margin-top:8px;color:var(--muted);min-height:16px}
+  #sendMsg.ok{color:var(--green)} #sendMsg.err{color:var(--red)}
+
+  /* ===== name tags (projected each frame) ===== */
+  #tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .tag{position:absolute;transform:translate(-50%,-100%);padding:3px 8px 4px;border-radius:7px;white-space:nowrap;pointer-events:auto;cursor:pointer;
+    background:rgba(6,9,16,.82);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 14px rgba(0,0,0,.45);line-height:1.15}
+  .tag b{display:block;font:600 11px "IBM Plex Sans",sans-serif;color:#eef3fb}
+  .tag i{display:block;font:500 9.5px "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.04em}
+  .tag.s-idle i{color:#9aa6bf} .tag.s-working i{color:#34d399} .tag.s-waiting i{color:#fcd34d} .tag.s-done i{color:#7ad0ff} .tag.s-error i{color:#ff6b6b}
+  .tag.s-waiting{border-color:rgba(251,191,36,.6)} .tag.on{border-color:rgba(77,184,255,.8)}
+  .tag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-4px;border:4px solid transparent;border-top-color:rgba(6,9,16,.82);border-bottom:0}
+
+  /* ===== click a person ===== */
+  #people{position:absolute;left:16px;right:384px;bottom:16px;padding:8px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #people .lbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+  #people button{pointer-events:auto;border:1px solid var(--line);background:rgba(12,18,32,.6);color:#d6deec;font:500 11.5px "IBM Plex Sans",sans-serif;
+    padding:4px 9px;border-radius:7px;cursor:pointer}
+  #people button:hover,#people button.on{border-color:rgba(77,184,255,.7);color:#fff;background:rgba(40,70,120,.45)}
+  #people button.core{border-color:rgba(240,180,41,.35)}
+  #people .sep{width:1px;height:18px;background:var(--line);margin:0 3px}
+
+  /* ===== demo playback ===== */
+  #demo{position:absolute;left:16px;top:84px;width:420px;padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #demo .lbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);width:100%}
+  #demo button{pointer-events:auto;border:1px solid var(--line);background:rgba(12,18,32,.6);color:#d6deec;font:600 12px "IBM Plex Sans",sans-serif;padding:6px 11px;border-radius:8px;cursor:pointer}
+  #demo button.play{background:linear-gradient(180deg,#3b82f6,#2563eb);border-color:#3b82f6;color:#fff}
+  #demo button.play.stop{background:rgba(255,107,107,.18);border-color:rgba(255,107,107,.6);color:#ffc0c0}
+  #demo button.rej.on{border-color:#ff4d4d;color:#ff8080;background:rgba(255,60,60,.12)}
+  #demo .demoflag{font:700 10px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#1a1204;background:#fbbf24;border-radius:5px;padding:2px 6px}
+  #demoBanner{position:absolute;left:50%;top:80px;transform:translateX(-50%);display:none;padding:6px 16px;border-radius:999px;
+    background:repeating-linear-gradient(45deg,rgba(251,191,36,.95) 0 14px,rgba(20,16,4,.95) 14px 28px);color:#fff;font:800 12px "IBM Plex Mono",monospace;letter-spacing:.18em;
+    text-shadow:0 1px 3px #000,0 0 6px #000;border:1px solid #fbbf24}
+  body.demo #demoBanner{display:block}
+  body.demo #approve{border-style:dashed}
+  body.demo.hasApprove #approve{top:206px}
+  #approve{top:206px}
+
+  #hint{display:none;position:absolute;left:16px;bottom:16px;padding:8px 14px;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+
+  #sideToggle,#sideBackdrop{display:none}
+
+  @media (max-width: 900px){
+    #side{width:280px}
+    #approve,#card,#demo{width:min(380px,calc(100% - 310px))}
+    #people{right:304px}
+  }
+
+  @media (max-width: 640px){
+    #top{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));height:auto;min-height:52px;
+      padding:8px 10px;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center}
+    .brand{gap:8px;min-width:0}
+    .brand svg{width:22px;height:25px}
+    .wm{font-size:14px;letter-spacing:.1em}
+    .sub{display:none}
+    .pill{font-size:11px;padding:5px 10px;gap:6px}
+    .hright{gap:8px;min-width:0}
+    .mission{min-width:0}
+    #mTitle,#mStage{max-width:28vw}
+    .clock{font-size:13px}
+    .clock em{margin-left:3px}
+
+    #sideToggle{display:flex;pointer-events:auto;position:absolute;left:8px;right:8px;
+      bottom:max(8px,env(safe-area-inset-bottom));height:44px;align-items:center;justify-content:center;
+      gap:8px;z-index:8;border-radius:12px;font:600 13px "IBM Plex Sans",sans-serif;color:var(--text);
+      letter-spacing:.06em;cursor:pointer;border:1px solid var(--line)}
+    #side{left:8px;right:8px;width:auto;top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);
+      height:min(52dvh,420px);max-height:52dvh;transform:translateY(calc(100% + 24px));
+      transition:transform .28s ease;z-index:7;padding:12px}
+    body.side-open #side{transform:none}
+    #sideBackdrop{display:none;position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.4);pointer-events:auto}
+    body.side-open #sideBackdrop{display:block}
+    #roster{max-height:46%}
+
+    #demo{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px);
+      padding:8px 10px;gap:6px}
+    #demo .lbl{font-size:9px}
+    #demo button{padding:8px 10px;font-size:11px;min-height:40px}
+
+    #approve,#card{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px);
+      max-height:calc(100dvh - 140px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+    #approve{top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
+    body.demo #approve,body.demo.hasApprove #approve{top:calc(max(8px,env(safe-area-inset-top)) + 148px)}
+    #draft{max-height:40dvh}
+    #approve button{min-height:44px;padding:10px 16px}
+    #approve input{min-height:44px}
+
+    #people{left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);
+      overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding:8px}
+    body.side-open #people{visibility:hidden;pointer-events:none}
+    #people button{padding:8px 10px;min-height:36px;flex:0 0 auto}
+
+    #demoBanner{left:8px;right:8px;width:auto;transform:none;top:auto;
+      bottom:calc(max(8px,env(safe-area-inset-bottom)) + 108px);font-size:10px;letter-spacing:.08em;text-align:center}
+    #hint{left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);
+      display:none;font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div id="loader">
+  <svg class="shield" viewBox="0 0 80 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M40 4 L72 16 V48 C72 70 56 86 40 92 C24 86 8 70 8 48 V16 Z" stroke="#f0b429" stroke-width="2.4" fill="rgba(240,180,41,.08)"/>
+    <text x="40" y="54" text-anchor="middle" fill="#ffd56a" font-family="Cinzel,serif" font-size="18" font-weight="800" letter-spacing="2">GVN</text>
+  </svg>
+  <h1>GVN HQ</h1>
+  <p>Establishing uplink</p>
+  <div class="bar"><i></i></div>
+</div>
+
+<div id="stage"></div>
+<div id="hud">
+  <header id="top" class="panel">
+    <div class="brand">
+      <svg viewBox="0 0 80 96" aria-hidden="true">
+        <path d="M40 4 L72 16 V48 C72 70 56 86 40 92 C24 86 8 70 8 48 V16 Z" stroke="#f0b429" stroke-width="4" fill="rgba(240,180,41,.12)"/>
+        <text x="40" y="56" text-anchor="middle" fill="#ffd56a" font-family="Cinzel,serif" font-size="20" font-weight="800">GVN</text>
+      </svg>
+      <div>
+        <div class="wm">GVN <b>HQ</b></div>
+        <div class="sub">Command Centre</div>
+      </div>
+    </div>
+    <div id="pill" class="pill sleeping"><i></i><span>Sleeping</span></div>
+    <div class="hright">
+      <div class="mission">
+        <div id="mTitle">No mission running</div>
+        <div id="mStage">All stations standing by</div>
+      </div>
+      <div class="clock"><span id="clock">--:--:--</span><em>IST</em></div>
+    </div>
+  </header>
+
+  <aside id="side" class="panel">
+    <h2>Roster <span id="rosterCount"></span></h2>
+    <div id="roster"></div>
+    <h2>Live feed</h2>
+    <div class="filters" id="filters"></div>
+    <div id="log"><div class="empty">No events yet.</div></div>
+  </aside>
+
+  <section id="card" class="panel">
+    <div class="ch">
+      <div>
+        <div class="zone" id="cZone"></div>
+        <h3 id="cName"></h3>
+      </div>
+      <div id="cState" class="st"></div>
+    </div>
+    <div class="role" id="cRole"></div>
+    <div class="kv" id="cKv"></div>
+    <div class="recent" id="cRecent"></div>
+    <button class="back" id="cBack">Back to overview</button>
+  </section>
+
+  <section id="approve" class="panel">
+    <h2>Needs you: approve</h2>
+    <div class="wc" id="wc"></div>
+    <div id="draft" class="none">No draft yet</div>
+    <div class="arow"><button id="btnApprove" class="primary">Approve</button></div>
+    <div class="arow">
+      <input id="note" type="text" placeholder="Note for requested changes…" autocomplete="off">
+      <button id="btnChanges" class="warn">Request changes</button>
+    </div>
+    <div id="sendMsg"></div>
+  </section>
+
+  <div id="tags"></div>
+  <section id="demo" class="panel">
+    <div class="lbl">Demo playback · preview only <span class="demoflag">DEMO</span></div>
+    <button id="dPlay" class="play">Demo playback</button>
+    <button id="dSpeed">Speed 1x</button>
+    <button id="dRej" class="rej">Reviewer reject: OFF</button>
+  </section>
+  <div id="demoBanner">DEMO PLAYBACK · SAMPLE DATA · NOT LIVE · NOTHING IS SENT</div>
+  <nav id="people" class="panel"><span class="lbl">Click a person</span></nav>
+  <div id="hint" class="panel">Drag to orbit · Pinch to zoom · Tap staff or a station to focus</div>
+  <div id="sideBackdrop" hidden></div>
+  <button type="button" id="sideToggle" class="panel" aria-expanded="false" aria-controls="side">Roster &amp; live feed</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+window.__ERR = [];
+window.addEventListener('error', e => window.__ERR.push('err:'+e.message));
+window.addEventListener('unhandledrejection', e => window.__ERR.push('rej:'+((e.reason && e.reason.message) || e.reason)));
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+'use strict';
+
+/* =====================================================================
+   CONSTANTS & DATA
+   ===================================================================== */
+const CONTENT_KEYS = ['chief', 'research', 'strategy', 'writer', 'reviewer'];
+const CONTENT_STATES = ['idle', 'working', 'handoff', 'rejected', 'waiting', 'done'];
+const HQ_STATES = ['idle', 'working', 'waiting', 'done', 'error', 'sleeping'];
+const AGENT_TO_BOT = { chief: 'ceo', research: 'atlas', strategy: 'vemisis', writer: 'forge', reviewer: 'vickie' };
+const BOT_TO_AGENT = { ceo: 'chief', atlas: 'research', vemisis: 'strategy', forge: 'writer', vickie: 'reviewer' };
+
+const ZONES = {
+  command:      { label: 'Command',      color: '#f0b429' },
+  content:      { label: 'Content',      color: '#4ade80' },
+  intelligence: { label: 'Intelligence', color: '#4fa3ff' },
+  clients:      { label: 'Clients',      color: '#2dd4bf' },
+  product:      { label: 'Product',      color: '#c084fc' },
+  finance:      { label: 'Finance',      color: '#fbbf24' },
+  news:         { label: 'News',         color: '#fb7185' },
+  ops:          { label: 'Ops',          color: '#94a3b8' },
+};
+
+// Workstation positions on the platform (platform top is y = 0.8). Facing the main screen (-Z) by default.
+// Layout is a command-centre: screen at -Z, camera overview from +Z.
+const BOTS = {
+  ceo:            { name: 'CEO Bot',                     zone: 'command',      role: 'Chief · coordinates every bot',          x:  0.0, z: -6.2, ry: Math.PI,    female: false, accent: '#f0b429' },
+  forge:          { name: 'Forge · Content Strategist',  zone: 'content',      role: 'Writer · GVN Fit scripts and posts',    x:-11.5, z:  3.2, ry: Math.PI*0.5, female: false, accent: '#4ade80' },
+  vemisis:        { name: 'vemisis',                     zone: 'content',      role: 'Strategy · story ranking and briefs',   x:-11.5, z: -0.4, ry: Math.PI*0.5, female: true,  accent: '#86efac' },
+  atlas:          { name: 'Atlas · Market Intelligence', zone: 'intelligence', role: 'Research · sources and verification',   x:-11.5, z: -4.6, ry: Math.PI*0.5, female: false, accent: '#4fa3ff' },
+  tn_news:        { name: 'TN News · Musaclub',          zone: 'news',         role: 'Hourly Tamil Nadu news for Musaclub.tn', x:-11.5, z:  7.2, ry: Math.PI*0.5, female: false, accent: '#fb7185' },
+  client_success: { name: 'Client Success',              zone: 'clients',      role: 'Client care and retention',             x: 11.5, z:  6.6, ry:-Math.PI*0.5, female: true,  accent: '#2dd4bf' },
+  gvnfit_engine:  { name: 'GVNFIT Engine',               zone: 'clients',      role: 'Coaching engine and plans',             x: 11.5, z:  3.4, ry:-Math.PI*0.5, female: false, accent: '#5eead4' },
+  chappix:        { name: 'Chappix',                     zone: 'clients',      role: 'WhatsApp client messages',              x: 11.5, z:  0.2, ry:-Math.PI*0.5, female: false, accent: '#2dd4bf' },
+  kairo:          { name: 'KAIRO HEALTH',                zone: 'clients',      role: 'Health and clinical support',           x: 11.5, z: -3.0, ry:-Math.PI*0.5, female: true,  accent: '#99f6e4' },
+  forgex:         { name: 'ForgeX',                      zone: 'product',      role: 'Product and engineering',               x: 11.5, z: -6.4, ry:-Math.PI*0.5, female: false, accent: '#c084fc' },
+  finance:        { name: 'Finance Advisor',             zone: 'finance',      role: 'Finance and invoices',                  x:  6.4, z: -6.2, ry: Math.PI,    female: false, accent: '#fbbf24' },
+  vickie:         { name: 'Vickie · Admin',              zone: 'ops',          role: 'Reviewer · ops and quality',            x: -4.2, z: -6.2, ry: Math.PI,    female: true,  accent: '#94a3b8' },
+  vayron:         { name: 'Vayron',                      zone: 'ops',          role: 'Operations support',                    x:  3.2, z: -6.2, ry: Math.PI,    female: false, accent: '#64748b' },
+};
+const BOT_IDS = Object.keys(BOTS);
+
+const STATE_COL = {
+  idle: '#8a97b3', working: '#34d399', handoff: '#5aa2ff', rejected: '#ff6b6b',
+  waiting: '#fbbf24', done: '#2dd4bf', error: '#ff6b6b', sleeping: '#64748b'
+};
+
+const str = v => (v == null ? '' : String(v));
+const tms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = k => k * k * k * (k * (6 * k - 15) + 10);
+const wordCount = s => (s.trim() ? s.trim().split(/\s+/).length : 0);
+const istFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Calcutta', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fmtIST = ms => (ms ? istFmt.format(new Date(ms)) : '--:--:--');
+const pad2 = n => String(n).padStart(2, '0');
+const fmtDur = sec => { const s = Math.max(0, Math.floor(Number(sec) || 0)); return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s % 3600 / 60)) + ':' + pad2(s % 60); };
+
+function emptyMission() {
+  const agents = {};
+  CONTENT_KEYS.forEach(k => { agents[k] = { state: 'idle', message: '' }; });
+  return { updatedAt: null, mission: null, agents, events: [],
+    board: { sources: [], ranking: [], draft: '', checks: [], counts: { handoffs: 0, rejects: 0, runtime: 0 } } };
+}
+function normalizeMission(j) {
+  const d = emptyMission();
+  if (!j || typeof j !== 'object') return d;
+  d.updatedAt = typeof j.updatedAt === 'string' ? j.updatedAt : null;
+  const m = j.mission;
+  if (m && typeof m === 'object') {
+    d.mission = { title: str(m.title), stage: str(m.stage), stages: Array.isArray(m.stages) ? m.stages.map(str) : [], startedAt: str(m.startedAt) };
+  }
+  CONTENT_KEYS.forEach(k => {
+    const a = j.agents && j.agents[k];
+    if (a && typeof a === 'object') d.agents[k] = { state: CONTENT_STATES.indexOf(a.state) >= 0 ? a.state : 'idle', message: str(a.message) };
+  });
+  if (Array.isArray(j.events)) {
+    d.events = j.events.filter(e => e && typeof e === 'object').map(e => ({
+      time: str(e.time), agent: str(e.agent), state: str(e.state), message: str(e.message),
+      toAgent: e.toAgent ? str(e.toAgent) : null }));
+  }
+  const b = j.board;
+  if (b && typeof b === 'object') {
+    if (Array.isArray(b.sources)) d.board.sources = b.sources.filter(s => s && typeof s === 'object').map(s => ({ headline: str(s.headline), site: str(s.site), date: str(s.date), verified: s.verified === true }));
+    if (Array.isArray(b.ranking)) d.board.ranking = b.ranking.filter(s => s && typeof s === 'object').map(s => ({ story: str(s.story), score: Number(s.score) || 0 }));
+    d.board.draft = str(b.draft);
+    if (Array.isArray(b.checks)) d.board.checks = b.checks.filter(s => s && typeof s === 'object').map(s => ({ rule: str(s.rule), pass: s.pass === true }));
+    const c = b.counts;
+    if (c && typeof c === 'object') d.board.counts = { handoffs: Number(c.handoffs) || 0, rejects: Number(c.rejects) || 0, runtime: Number(c.runtime) || 0 };
+  }
+  return d;
+}
+function emptyHq() {
+  const bots = {};
+  BOT_IDS.forEach(id => {
+    const m = BOTS[id];
+    bots[id] = { name: m.name, zone: m.zone, state: 'sleeping', task: '', lastUpdate: null, message: 'No report yet', metrics: {} };
+  });
+  return { updatedAt: null, bots, feed: [] };
+}
+function normalizeHq(j) {
+  const d = emptyHq();
+  if (!j || typeof j !== 'object') return d;
+  d.updatedAt = typeof j.updatedAt === 'string' ? j.updatedAt : null;
+  if (j.bots && typeof j.bots === 'object') {
+    BOT_IDS.forEach(id => {
+      const a = j.bots[id];
+      if (!a || typeof a !== 'object') return;
+      d.bots[id] = {
+        name: str(a.name) || BOTS[id].name,
+        zone: ZONES[a.zone] ? a.zone : BOTS[id].zone,
+        state: HQ_STATES.indexOf(a.state) >= 0 ? a.state : 'sleeping',
+        task: str(a.task),
+        lastUpdate: a.lastUpdate ? str(a.lastUpdate) : null,
+        message: a.message == null ? 'No report yet' : str(a.message),
+        metrics: (a.metrics && typeof a.metrics === 'object' && !Array.isArray(a.metrics)) ? a.metrics : {},
+      };
+    });
+  }
+  if (Array.isArray(j.feed)) {
+    d.feed = j.feed.filter(e => e && typeof e === 'object').map(e => ({
+      time: str(e.time), bot: str(e.bot), state: str(e.state), message: str(e.message)
+    }));
+  }
+  return d;
+}
+
+let data = emptyMission();
+let hq = emptyHq();
+
+/* =====================================================================
+   RENDERER / SCENE / CAMERA
+   ===================================================================== */
+const stage = $('stage');
+const IS_MOBILE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+  || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+  || Math.min(window.innerWidth, window.innerHeight) <= 500;
+const MAX_PR = IS_MOBILE ? 1.15 : 1.75;
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: IS_MOBILE ? 'low-power' : 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PR));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+renderer.shadowMap.enabled = !IS_MOBILE;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.style.touchAction = 'none';
+stage.appendChild(renderer.domElement);
+
+let SOFT_GL = false;
+try {
+  const gl = renderer.getContext();
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const info = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+  SOFT_GL = /swiftshader|llvmpipe|software/i.test(info) || IS_MOBILE;
+  (window.__ERR = window.__ERR || []).push('GL early: ' + info + ' soft=' + SOFT_GL + ' mobile=' + IS_MOBILE);
+} catch (e) { if (IS_MOBILE) SOFT_GL = true; }
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05060a);
+scene.fog = new THREE.FogExp2(0x0a0d14, 0.007);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.15, 200);
+const INTRO_POS = new THREE.Vector3(2, 9.5, 38);
+const INTRO_TGT = new THREE.Vector3(0, 4.0, -12);
+const DEF_POS = new THREE.Vector3(-8.5, 4.8, 9.2);
+const DEF_TGT = new THREE.Vector3(-11.5, 1.7, 1.6);
+camera.position.copy(INTRO_POS);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.07;
+controls.enableZoom = true; controls.enablePan = true;
+controls.minDistance = 4; controls.maxDistance = 48;
+controls.maxPolarAngle = Math.PI / 2 - 0.06; controls.minPolarAngle = 0.12;
+controls.rotateSpeed = IS_MOBILE ? 0.72 : 1;
+controls.zoomSpeed = IS_MOBILE ? 0.7 : 1;
+controls.touches.ONE = THREE.TOUCH.ROTATE;
+controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+controls.target.copy(INTRO_TGT);
+controls.enabled = false;
+controls.update();
+
+try {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = env;
+  scene.environmentIntensity = 0.28;
+  pmrem.dispose();
+} catch (e) { /* env is a bonus */ }
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.45, 0.82);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+if (SOFT_GL) { composer.enabled = false; bloom.strength = 0; }
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+function hash3(x, y, z) {
+  const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+function noise3(x, y, z) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  const L = (a, b, t) => a + (b - a) * t;
+  const a = hash3(ix, iy, iz), b = hash3(ix + 1, iy, iz), c = hash3(ix, iy + 1, iz), d = hash3(ix + 1, iy + 1, iz);
+  const e = hash3(ix, iy, iz + 1), f = hash3(ix + 1, iy, iz + 1), g = hash3(ix, iy + 1, iz + 1), h = hash3(ix + 1, iy + 1, iz + 1);
+  return L(L(L(a, b, u), L(c, d, u), v), L(L(e, f, u), L(g, h, u), v), w);
+}
+function fbm(x, y, z, oct = 5) {
+  let v = 0, a = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { v += a * noise3(x * f, y * f, z * f); a *= 0.5; f *= 2; }
+  return v;
+}
+function mat(color, rough, metal, extra) {
+  return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough == null ? 0.8 : rough, metalness: metal || 0, envMapIntensity: 0.45 }, extra || {}));
+}
+function mk(geo, m, x, y, z, parent, shadow) {
+  const o = new THREE.Mesh(geo, m);
+  o.position.set(x || 0, y || 0, z || 0);
+  o.castShadow = shadow !== false;
+  o.receiveShadow = true;
+  if (parent) parent.add(o);
+  return o;
+}
+function grp(x, y, z, parent) {
+  const g = new THREE.Group();
+  g.position.set(x || 0, y || 0, z || 0);
+  if (parent) parent.add(g);
+  return g;
+}
+function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function ctex(c, srgb) {
+  const t = new THREE.CanvasTexture(c);
+  if (srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+function softDot(size) {
+  const c = cvs(size, size), g = c.getContext('2d');
+  const grd = g.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.4, 'rgba(200,220,255,.45)');
+  grd.addColorStop(1, 'rgba(200,220,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const PLATFORM_Y = 0.8;
+const PLATFORM_W = 38, PLATFORM_D = 28;
+
+/* =====================================================================
+   CAVE, WATERFALL, PLATFORM, LIGHTS, EMBLEM
+   ===================================================================== */
+(function buildCave() {
+  // Enclosing rock shell
+  const geo = new THREE.SphereGeometry(1, 64, 40);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const cA = new THREE.Color(0x1a1612), cB = new THREE.Color(0x2c241c), cC = new THREE.Color(0x0e0c0a), tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    // ellipsoid + noise displacement
+    const n = fbm(x * 2.2, y * 2.2, z * 2.2);
+    const n2 = fbm(x * 6.0, y * 6.0, z * 6.0, 3);
+    let rx = 36 * (1 + n * 0.13 + n2 * 0.03);
+    let ry = 18 * (1 + n * 0.10);
+    let rz = 32 * (1 + n * 0.13 + n2 * 0.03);
+    // flatten a floor
+    const yy = y * ry;
+    if (yy < -1.2) {
+      pos.setXYZ(i, x * rx, -1.2 + n2 * 0.25, z * rz);
+    } else {
+      pos.setXYZ(i, x * rx, yy, z * rz);
+    }
+    tmp.copy(cA).lerp(cB, n).lerp(cC, Math.max(0, 0.4 - y));
+    col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const caveMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.94, metalness: 0.04,
+    side: THREE.BackSide, envMapIntensity: 0.15,
+  });
+  const cave = new THREE.Mesh(geo, caveMat);
+  cave.receiveShadow = true;
+  cave.position.y = 6;
+  scene.add(cave);
+
+  // Floor of the cave (around the platform)
+  const floorGeo = new THREE.CircleGeometry(34, 64);
+  const fp = floorGeo.attributes.position;
+  for (let i = 0; i < fp.count; i++) {
+    const x = fp.getX(i), y = fp.getY(i);
+    fp.setZ(i, fbm(x * 0.15, 0, y * 0.15, 3) * 0.35);
+  }
+  floorGeo.computeVertexNormals();
+  const floor = new THREE.Mesh(floorGeo, mat(0x2a2620, 0.9, 0.04));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.15;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // Boulder clusters
+  const bmat = mat(0x241e18, 0.95, 0.03);
+  for (let i = 0; i < 14; i++) {
+    const ang = (i / 14) * Math.PI * 2 + 0.3;
+    const r = 20 + (i % 4) * 2.4;
+    const g = grp(Math.cos(ang) * r, 0, Math.sin(ang) * r - 2, scene);
+    const n = 2 + (i % 3);
+    for (let k = 0; k < n; k++) {
+      const s = 0.7 + ((i * 3 + k) % 5) * 0.35;
+      const b = mk(new THREE.DodecahedronGeometry(s, 1), bmat, (k - 1) * 0.8, s * 0.4, (k % 2) * 0.5, g, true);
+      const dpos = b.geometry.attributes.position;
+      for (let vi = 0; vi < dpos.count; vi++) {
+        const nx = dpos.getX(vi), ny = dpos.getY(vi), nz = dpos.getZ(vi);
+        const nn = fbm(nx + i, ny + k, nz) * 0.22;
+        dpos.setXYZ(vi, nx * (1+nn), ny * (1+nn), nz * (1+nn));
+      }
+      b.geometry.computeVertexNormals();
+      b.rotation.set(0.2 * k, 0.4 * i, 0.1 * k);
+    }
+  }
+
+  // A few amber cracks in the rock
+  const crackMat = new THREE.MeshBasicMaterial({ color: 0xf0b429, transparent: true, opacity: 0.55 });
+  for (let i = 0; i < 8; i++) {
+    const ang = i * 0.9 + 0.4;
+    const r = 22 + (i % 3);
+    const c = mk(new THREE.BoxGeometry(0.06, 1.6 + (i % 3) * 0.7, 0.06), crackMat,
+      Math.cos(ang) * r, 2 + (i % 4), Math.sin(ang) * r - 4, scene, false);
+    c.rotation.z = (i % 2 ? 0.4 : -0.3);
+    c.castShadow = false;
+  }
+})();
+
+// Waterfall (back wall, behind the main screen)
+const waterfallUniforms = { uTime: { value: 0 } };
+const waterfallMat = new THREE.ShaderMaterial({
+  uniforms: waterfallUniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  vertexShader: `
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
+  `,
+  fragmentShader: `
+    uniform float uTime; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float noise(vec2 p){
+      vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+    }
+    float fbm(vec2 p){ float v=0., a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.05; a*=0.52; } return v; }
+    void main(){
+      vec2 uv = vUv;
+      float t = uTime;
+      float n = fbm(vec2(uv.x*6.0, uv.y*3.5 - t*1.15));
+      float n2 = fbm(vec2(uv.x*14.0, uv.y*8.0 - t*1.8));
+      float veil = smoothstep(0.22, 0.85, n*0.7 + n2*0.45);
+      float edge = smoothstep(0.0, 0.12, uv.x) * smoothstep(1.0, 0.88, uv.x);
+      float top = smoothstep(1.0, 0.82, uv.y);
+      float alpha = veil * edge * top * 0.72;
+      vec3 col = mix(vec3(0.35,0.55,0.75), vec3(0.75,0.88,1.0), n2);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `
+});
+(function buildWater() {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(18, 14, 1, 1), waterfallMat);
+  w.position.set(0, 8.2, -20.5);
+  w.renderOrder = 2;
+  scene.add(w);
+  // second slightly offset sheet
+  const w2 = w.clone();
+  w2.position.z = -20.2;
+  w2.position.x = 0.4;
+  w2.material = waterfallMat;
+  scene.add(w2);
+  // pool
+  let pool;
+  if (!SOFT_GL) {
+    pool = new Reflector(new THREE.CircleGeometry(7.5, 48), {
+      clipBias: 0.003, textureWidth: 512, textureHeight: 512, color: 0x1a2430,
+    });
+  } else {
+    pool = new THREE.Mesh(new THREE.CircleGeometry(7.5, 48), mat(0x1a2430, 0.12, 0.92, { envMapIntensity: 0.8 }));
+  }
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(0, -0.02, -18.4);
+  scene.add(pool);
+  const poolRim = mk(new THREE.TorusGeometry(7.5, 0.18, 8, 48), mat(0x2a3038, 0.4, 0.7), 0, 0.1, -18.4, scene, false);
+  poolRim.rotation.x = Math.PI / 2;
+})();
+
+// Mist particles
+const MIST_N = SOFT_GL ? 80 : 500;
+const mistGeo = new THREE.BufferGeometry();
+const mistPos = new Float32Array(MIST_N * 3);
+const mistVel = [];
+for (let i = 0; i < MIST_N; i++) {
+  mistPos[i*3]   = (Math.random() - 0.5) * 22;
+  mistPos[i*3+1] = Math.random() * 10 + 0.2;
+  mistPos[i*3+2] = -18.5 + (Math.random() - 0.5) * 8;
+  mistVel.push({ y: 0.15 + Math.random() * 0.25, x: (Math.random()-0.5)*0.12 });
+}
+mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
+  map: softDot(64), transparent: true, opacity: 0.28, depthWrite: false,
+  size: 0.85, sizeAttenuation: true, color: 0xcfe6ff, blending: THREE.AdditiveBlending,
+}));
+scene.add(mist);
+
+// Raised steel platform
+const platformG = grp(0, 0, 0, scene);
+(function buildPlatform() {
+  const slab = mk(new THREE.BoxGeometry(PLATFORM_W, 0.45, PLATFORM_D), mat(0x3a4554, 0.28, 0.82), 0, PLATFORM_Y - 0.22, 0, platformG);
+  // Bevel-ish lip
+  mk(new THREE.BoxGeometry(PLATFORM_W + 0.3, 0.08, PLATFORM_D + 0.3), mat(0x2a3340, 0.28, 0.88), 0, PLATFORM_Y + 0.02, 0, platformG, false);
+  // LED strips along the rim — amber front/back, blue sides
+  const ledA = new THREE.MeshBasicMaterial({ color: 0xf0b429 });
+  const ledB = new THREE.MeshBasicMaterial({ color: 0x4db8ff });
+  mk(new THREE.BoxGeometry(PLATFORM_W - 0.4, 0.04, 0.05), ledA, 0, PLATFORM_Y + 0.06,  PLATFORM_D/2 - 0.08, platformG, false);
+  mk(new THREE.BoxGeometry(PLATFORM_W - 0.4, 0.04, 0.05), ledA, 0, PLATFORM_Y + 0.06, -PLATFORM_D/2 + 0.08, platformG, false);
+  mk(new THREE.BoxGeometry(0.05, 0.04, PLATFORM_D - 0.4), ledB,  PLATFORM_W/2 - 0.08, PLATFORM_Y + 0.06, 0, platformG, false);
+  mk(new THREE.BoxGeometry(0.05, 0.04, PLATFORM_D - 0.4), ledB, -PLATFORM_W/2 + 0.08, PLATFORM_Y + 0.06, 0, platformG, false);
+
+  // Reflective top
+  let refl;
+  if (!SOFT_GL) {
+    refl = new Reflector(new THREE.PlaneGeometry(PLATFORM_W - 0.6, PLATFORM_D - 0.6), {
+      clipBias: 0.003, textureWidth: 1024, textureHeight: 1024, color: 0x8899aa,
+    });
+  } else {
+    refl = new THREE.Mesh(new THREE.PlaneGeometry(PLATFORM_W - 0.6, PLATFORM_D - 0.6),
+      mat(0x8a97a8, 0.16, 0.92, { envMapIntensity: 0.9 }));
+  }
+  refl.rotation.x = -Math.PI / 2;
+  refl.position.set(0, PLATFORM_Y + 0.035, 0);
+  platformG.add(refl);
+  // faint grid overlay
+  const gridC = cvs(512, 512), gg = gridC.getContext('2d');
+  gg.clearRect(0,0,512,512);
+  gg.strokeStyle = 'rgba(160,190,220,0.22)'; gg.lineWidth = 1;
+  for (let i = 0; i <= 16; i++) { gg.beginPath(); gg.moveTo(i*32,0); gg.lineTo(i*32,512); gg.stroke(); gg.beginPath(); gg.moveTo(0,i*32); gg.lineTo(512,i*32); gg.stroke(); }
+  const gridMat = new THREE.MeshBasicMaterial({ map: ctex(gridC, false), transparent: true, opacity: 0.22, depthWrite: false });
+  const grid = new THREE.Mesh(new THREE.PlaneGeometry(PLATFORM_W - 0.6, PLATFORM_D - 0.6), gridMat);
+  grid.rotation.x = -Math.PI / 2;
+  grid.position.set(0, PLATFORM_Y + 0.04, 0);
+  platformG.add(grid);
+
+  // Front stairs
+  const stepMat = mat(0x222833, 0.35, 0.75);
+  for (let i = 0; i < 4; i++) {
+    const w = 6.5 - i * 0.15;
+    mk(new THREE.BoxGeometry(w, 0.16, 0.7), stepMat, 0, 0.1 + i * 0.18, PLATFORM_D/2 + 0.45 + i * 0.55, platformG);
+  }
+  // Railings
+  const rail = mat(0x8a93a0, 0.3, 0.9);
+  [[-PLATFORM_W/2+0.2, 0], [PLATFORM_W/2-0.2, 0]].forEach(([x]) => {
+    mk(new THREE.BoxGeometry(0.05, 0.85, PLATFORM_D - 1), rail, x, PLATFORM_Y + 0.5, 0, platformG, false);
+  });
+})();
+
+// GVN emblem — original geometric shield, no bat
+const emblem = grp(0, PLATFORM_Y + 4.6, -6.0, scene);
+(function buildEmblem() {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 1.25);
+  sh.bezierCurveTo(0.9, 1.1, 1.0, 0.4, 0.95, 0);
+  sh.bezierCurveTo(0.75, -0.75, 0.28, -1.2, 0, -1.4);
+  sh.bezierCurveTo(-0.28, -1.2, -0.75, -0.75, -0.95, 0);
+  sh.bezierCurveTo(-1.0, 0.4, -0.9, 1.1, 0, 1.25);
+  const exo = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3 });
+  exo.center();
+  const shield = mk(exo, mat(0x16140f, 0.35, 0.7, { emissive: 0x3a2a08, emissiveIntensity: 0.35 }), 0, 0, 0, emblem);
+  shield.castShadow = true;
+  // GVN letters as a canvas plane on the shield
+  const c = cvs(512, 512), g = c.getContext('2d');
+  g.clearRect(0,0,512,512);
+  g.fillStyle = 'rgba(0,0,0,0)';
+  g.fillRect(0,0,512,512);
+  g.font = '800 140px Cinzel, serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffd56a';
+  g.shadowColor = '#f0b429'; g.shadowBlur = 24;
+  g.fillText('GVN', 256, 256);
+  const letter = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({
+    map: ctex(c), transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  letter.position.z = 0.12;
+  emblem.add(letter);
+  const glow = new THREE.PointLight(0xf0b429, 2.2, 10, 2);
+  glow.position.set(0, 0, 0.6);
+  emblem.add(glow);
+})();
+
+// Lighting
+const hemi = new THREE.HemisphereLight(0xc5d8f0, 0x2a241c, 1.15);
+scene.add(hemi);
+const moon = new THREE.DirectionalLight(0xe8f0ff, 2.1);
+moon.position.set(-10, 22, 12);
+moon.castShadow = true;
+moon.shadow.mapSize.set(2048, 2048);
+moon.shadow.camera.near = 2; moon.shadow.camera.far = 60;
+moon.shadow.camera.left = -24; moon.shadow.camera.right = 24;
+moon.shadow.camera.top = 20; moon.shadow.camera.bottom = -20;
+moon.shadow.bias = -0.0004;
+scene.add(moon);
+// Light shaft from a ceiling opening
+const shaft = new THREE.SpotLight(0xb9d4f0, 18, 40, Math.PI / 8, 0.6, 1.2);
+shaft.position.set(2, 20, 4);
+shaft.target.position.set(0, 0, -2);
+scene.add(shaft); scene.add(shaft.target);
+shaft.castShadow = false;
+
+function addLamp(x, y, z, color, intensity, dist) {
+  const g = grp(x, y, z, scene);
+  mk(new THREE.CylinderGeometry(0.12, 0.18, 0.15, 16), mat(0x1a1e24, 0.4, 0.8), 0, 0.15, 0, g, false);
+  const bulb = mk(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color }), 0, 0, 0, g, false);
+  const pl = new THREE.PointLight(color, intensity, dist, 2);
+  pl.position.set(0, -0.15, 0);
+  g.add(pl);
+  return g;
+}
+addLamp(-8, 6.8, 4, 0xf0b429, 6.0, 16);
+addLamp( 8, 6.8, 4, 0xf0b429, 6.0, 16);
+addLamp( 0, 6.6,-8, 0x4db8ff, 7.0, 18);
+addLamp(-10, 5.4, -4, 0x4db8ff, 4.0, 12);
+addLamp( 10, 5.4, -4, 0x4db8ff, 4.0, 12);
+addLamp( 0, 5.2,  9, 0xf0b429, 4.0, 12);
+// fill so SwiftShader (no nice shadows) still reads
+scene.add(new THREE.AmbientLight(0x4a5568, 0.75));
+// Per-station pools of light — the Batcave is dark, but every desk is readable
+BOT_IDS.forEach(id => {
+  const m = BOTS[id];
+  const l = new THREE.PointLight(0xfff2d6, 2.6, 6.2, 1.8);
+  l.position.set(m.x, PLATFORM_Y + 2.55, m.z);
+  scene.add(l);
+});
+// Wash from the main console toward the platform
+const wash = new THREE.SpotLight(0x9ecfff, 28, 40, Math.PI / 5, 0.55, 1.1);
+wash.position.set(0, PLATFORM_Y + 7.2, -12);
+wash.target.position.set(0, PLATFORM_Y, 2);
+scene.add(wash); scene.add(wash.target);
+
+
+/* =====================================================================
+   WORKSTATIONS, MONITORS, MAIN CONSOLE, SET DRESSING
+   ===================================================================== */
+const SCREEN = {};      // id -> { canvas, ctx, tex, mesh, w, h, kind }
+const STATIONS = {};    // id -> group
+const HOLOS = [];       // floating holographic panels { mesh, canvas, ctx, tex, zone, t0 }
+
+function drawScreenChrome(ctx, w, h, title, accent, subtitle) {
+  ctx.fillStyle = '#070a10';
+  ctx.fillRect(0, 0, w, h);
+  // top bar
+  const grd = ctx.createLinearGradient(0, 0, w, 0);
+  grd.addColorStop(0, accent); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = '#0d121c';
+  ctx.fillRect(0, 0, w, 36);
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, 6, 36);
+  ctx.fillStyle = accent;
+  ctx.font = '600 16px "IBM Plex Sans", sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(title, 16, 18);
+  if (subtitle) {
+    ctx.fillStyle = '#8b96ad';
+    ctx.font = '400 12px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(subtitle, w - 14, 18);
+  }
+  // thin inner frame
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.strokeRect(0.5, 0.5, w-1, h-1);
+}
+
+function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
+  const words = String(text || '').split(/\s+/);
+  let line = '', lines = 0, yy = y;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line, x, yy); yy += lineH; lines++; line = words[i];
+      if (maxLines && lines >= maxLines) { ctx.fillText('…', x, yy); return yy; }
+    } else line = test;
+  }
+  if (line) { ctx.fillText(line, x, yy); yy += lineH; }
+  return yy;
+}
+
+function emptyScreen(ctx, w, h, l1, l2) {
+  ctx.fillStyle = '#8b96ad';
+  ctx.font = '500 22px "IBM Plex Sans", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(l1, w/2, h/2 - 10);
+  if (l2) {
+    ctx.font = '400 14px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = '#66728f';
+    ctx.fillText(l2, w/2, h/2 + 16);
+  }
+}
+
+function paintCeo(S) {
+  const { ctx: c, w, h } = S;
+  drawScreenChrome(c, w, h, 'MISSION STAGES', '#f0b429', data.mission ? data.mission.stage : '');
+  const stages = (data.mission && data.mission.stages && data.mission.stages.length) ? data.mission.stages : [];
+  if (!data.mission || !stages.length) { emptyScreen(c, w, h, 'No mission running', 'The team is standing by'); return; }
+  const current = data.mission.stage;
+  const y0 = 64, gap = Math.min(52, (h - 90) / stages.length);
+  stages.forEach((st, i) => {
+    const y = y0 + i * gap;
+    const on = st === current;
+    c.fillStyle = on ? 'rgba(240,180,41,0.16)' : 'rgba(255,255,255,0.03)';
+    c.fillRect(18, y - 18, w - 36, 40);
+    c.fillStyle = on ? '#f0b429' : '#3a4254';
+    c.beginPath(); c.arc(40, y + 2, 7, 0, Math.PI*2); c.fill();
+    if (i < stages.length - 1) {
+      c.fillStyle = '#2a3140';
+      c.fillRect(39, y + 12, 2, gap - 22);
+    }
+    c.fillStyle = on ? '#ffe9a8' : '#c5cde0';
+    c.font = (on ? '600 ' : '500 ') + '18px "IBM Plex Sans", sans-serif';
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillText(st.toUpperCase(), 62, y + 2);
+  });
+}
+
+function paintAtlas(S) {
+  const { ctx: c, w, h } = S;
+  const src = data.board.sources;
+  drawScreenChrome(c, w, h, 'SOURCES', '#4fa3ff', src.length ? src.length + ' found' : '');
+  if (!src.length) { emptyScreen(c, w, h, 'No sources yet', 'Atlas is waiting for the first search'); return; }
+  c.font = '500 15px "IBM Plex Sans", sans-serif';
+  let y = 52;
+  src.forEach((s, i) => {
+    if (y > h - 30) return;
+    c.fillStyle = s.verified ? '#34d399' : '#66728f';
+    c.font = '700 16px "IBM Plex Sans", sans-serif';
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText(s.verified ? '✓' : '○', 16, y);
+    c.fillStyle = '#e8eef7';
+    c.font = '500 14px "IBM Plex Sans", sans-serif';
+    y = wrapText(c, s.headline, 38, y, w - 56, 18, 2) + 2;
+    c.fillStyle = '#8b96ad';
+    c.font = '400 11px "IBM Plex Mono", monospace';
+    c.fillText((s.site || '') + (s.date ? '  ·  ' + s.date : ''), 38, y);
+    y += 22;
+  });
+}
+
+function paintVemisis(S) {
+  const { ctx: c, w, h } = S;
+  const rk = data.board.ranking;
+  drawScreenChrome(c, w, h, 'STORY RANKING', '#86efac', rk.length ? rk.length + ' stories' : '');
+  if (!rk.length) { emptyScreen(c, w, h, 'No ranking yet', 'vemisis will score the stories'); return; }
+  const max = Math.max(100, ...rk.map(r => r.score));
+  let y = 56;
+  rk.forEach((r, i) => {
+    if (y > h - 36) return;
+    c.fillStyle = '#e8eef7';
+    c.font = '500 13px "IBM Plex Sans", sans-serif';
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    const label = (i+1) + '. ' + r.story;
+    const cut = label.length > 54 ? label.slice(0, 52) + '…' : label;
+    c.fillText(cut, 18, y);
+    y += 18;
+    const bw = (w - 80) * (r.score / max);
+    c.fillStyle = 'rgba(255,255,255,0.06)';
+    c.fillRect(18, y, w - 80, 10);
+    const grd = c.createLinearGradient(18, 0, 18+bw, 0);
+    grd.addColorStop(0, '#4ade80'); grd.addColorStop(1, '#f0b429');
+    c.fillStyle = grd;
+    c.fillRect(18, y, bw, 10);
+    c.fillStyle = '#f0b429';
+    c.font = '600 12px "IBM Plex Mono", monospace';
+    c.textAlign = 'right';
+    c.fillText(String(Math.round(r.score)), w - 16, y - 2);
+    y += 26;
+  });
+}
+
+function paintForge(S) {
+  const { ctx: c, w, h } = S;
+  const d = data.board.draft;
+  const n = wordCount(d);
+  drawScreenChrome(c, w, h, 'SCRIPT', '#4ade80', n ? n + (n===1?' word':' words') : '');
+  if (!d.trim()) { emptyScreen(c, w, h, 'No draft yet', 'Forge will start writing soon'); return; }
+  c.fillStyle = '#d5dce8';
+  c.font = '400 14px "IBM Plex Sans", sans-serif';
+  c.textAlign = 'left'; c.textBaseline = 'top';
+  // honour existing newlines
+  let y = 50;
+  d.split('\n').forEach(line => {
+    if (y > h - 20) return;
+    if (!line.trim()) { y += 10; return; }
+    y = wrapText(c, line, 18, y, w - 36, 18, 20);
+    y += 4;
+  });
+}
+
+function paintVickie(S) {
+  const { ctx: c, w, h } = S;
+  const ck = data.board.checks;
+  drawScreenChrome(c, w, h, 'REVIEW CHECKS', '#94a3b8', ck.length ? ck.length + ' rules' : '');
+  if (!ck.length) { emptyScreen(c, w, h, 'No checks yet', 'Vickie will review the draft'); return; }
+  let y = 56;
+  ck.forEach(ch => {
+    if (y > h - 28) return;
+    c.fillStyle = ch.pass ? '#34d399' : '#ff6b6b';
+    c.font = '700 18px "IBM Plex Sans", sans-serif';
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText(ch.pass ? '✓' : '✗', 18, y);
+    c.fillStyle = '#e8eef7';
+    c.font = '500 15px "IBM Plex Sans", sans-serif';
+    c.fillText(ch.rule, 46, y + 2);
+    y += 32;
+  });
+}
+
+function paintGeneric(S, botId) {
+  const { ctx: c, w, h } = S;
+  const meta = BOTS[botId];
+  const b = hq.bots[botId] || {};
+  const accent = meta.accent;
+  drawScreenChrome(c, w, h, (meta.name || botId).toUpperCase(), accent, b.state || '');
+  const hasMetrics = b.metrics && Object.keys(b.metrics).length > 0;
+  const hasTask = !!(b.task && b.task.trim());
+  const msg = b.message || 'No report yet';
+  if (!hasTask && !hasMetrics && (msg === 'No report yet' || !msg)) {
+    emptyScreen(c, w, h, 'No report yet', 'This station is standing by');
+    return;
+  }
+  c.textAlign = 'left'; c.textBaseline = 'top';
+  let y = 56;
+  c.fillStyle = '#8b96ad';
+  c.font = '500 11px "IBM Plex Sans", sans-serif';
+  c.fillText('TASK', 20, y); y += 18;
+  c.fillStyle = '#e8eef7';
+  c.font = '500 16px "IBM Plex Sans", sans-serif';
+  y = wrapText(c, hasTask ? b.task : '—', 20, y, w - 40, 22, 3) + 10;
+  c.fillStyle = '#8b96ad';
+  c.font = '500 11px "IBM Plex Sans", sans-serif';
+  c.fillText('STATUS', 20, y); y += 18;
+  c.fillStyle = '#d5dce8';
+  c.font = '400 15px "IBM Plex Sans", sans-serif';
+  y = wrapText(c, msg, 20, y, w - 40, 20, 4) + 12;
+  if (hasMetrics) {
+    c.fillStyle = '#8b96ad';
+    c.font = '500 11px "IBM Plex Sans", sans-serif';
+    c.fillText('METRICS', 20, y); y += 18;
+    // Prefer meaningful keys; skip sourceFile paths
+    const skip = new Set(['sourceFile']);
+    Object.keys(b.metrics).forEach(k => {
+      if (skip.has(k) || y > h - 22) return;
+      const v = b.metrics[k];
+      if (v && typeof v === 'object') return;
+      c.fillStyle = '#9db0c8';
+      c.font = '400 12px "IBM Plex Mono", monospace';
+      c.fillText(k, 20, y);
+      c.fillStyle = '#ffe9a8';
+      c.textAlign = 'right';
+      const vs = String(v);
+      c.fillText(vs.length > 42 ? vs.slice(0, 40) + '…' : vs, w - 20, y);
+      c.textAlign = 'left';
+      y += 20;
+    });
+  }
+}
+
+const PAINTERS = {
+  ceo: paintCeo, atlas: paintAtlas, vemisis: paintVemisis, forge: paintForge, vickie: paintVickie,
+};
+
+function makeMonitor(parent, w, h, localPos, localRot, botId) {
+  const c = cvs(w, h);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#070a10'; ctx.fillRect(0,0,w,h);
+  const tex = ctex(c);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.28 * (w/h > 1.4 ? 1.35 : 1.15), 1.28 * (w/h > 1.4 ? 1.35 : 1.15) * (h/w)),
+    new THREE.MeshStandardMaterial({
+      map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.15,
+      roughness: 0.35, metalness: 0.1, toneMapped: false,
+    })
+  );
+  mesh.position.copy(localPos);
+  if (localRot) mesh.rotation.copy(localRot);
+  parent.add(mesh);
+  // frame
+  const fw = mesh.geometry.parameters.width + 0.06;
+  const fh = mesh.geometry.parameters.height + 0.06;
+  const frame = mk(new THREE.BoxGeometry(fw, fh, 0.05), mat(0x161a22, 0.35, 0.7), localPos.x, localPos.y, localPos.z - 0.03, parent, false);
+  frame.rotation.copy(mesh.rotation);
+  const entry = { canvas: c, ctx, tex, mesh, w, h, kind: botId, dirty: true };
+  SCREEN[botId] = entry;
+  return entry;
+}
+
+// Proper office chair: 5-star base with casters, gas lift, padded seat, armrests and a tall backrest.
+// Local +Z is away from the desk; the person sits at local z = chairZ facing the monitor (-Z).
+function buildOfficeChair(parent, accent, chairZ) {
+  const ch = new THREE.Group();
+  ch.position.set(0, 0, chairZ);
+  parent.add(ch);
+  const metal = mat(0x2a303a, 0.3, 0.85);
+  const fabric = mat(0x15181f, 0.85, 0.05);
+  const trim = new THREE.MeshStandardMaterial({ color: 0x10141c, emissive: accent, emissiveIntensity: 0.18, roughness: 0.5, metalness: 0.4 });
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2;
+    const leg = mk(new THREE.BoxGeometry(0.05, 0.035, 0.30), metal, Math.sin(a) * 0.15, 0.065, Math.cos(a) * 0.15, ch, false);
+    leg.rotation.y = a;
+    mk(new THREE.SphereGeometry(0.03, 8, 6), fabric, Math.sin(a) * 0.29, 0.03, Math.cos(a) * 0.29, ch, false);
+  }
+  mk(new THREE.CylinderGeometry(0.05, 0.06, 0.06, 12), metal, 0, 0.09, 0, ch, false);
+  mk(new THREE.CylinderGeometry(0.028, 0.028, 0.30, 10), metal, 0, 0.26, 0, ch, false);
+  mk(new THREE.BoxGeometry(0.30, 0.03, 0.30), metal, 0, 0.40, 0, ch, false);
+  // seat cushion (front edge toward the desk)
+  mk(new THREE.BoxGeometry(0.50, 0.07, 0.48), fabric, 0, 0.44, -0.02, ch, true);
+  mk(new THREE.BoxGeometry(0.52, 0.015, 0.50), trim, 0, 0.405, -0.02, ch, false);
+  // armrests
+  [-1, 1].forEach(sx => {
+    mk(new THREE.BoxGeometry(0.03, 0.20, 0.03), metal, sx * 0.27, 0.56, 0.02, ch, false);
+    mk(new THREE.BoxGeometry(0.07, 0.03, 0.26), fabric, sx * 0.27, 0.67, -0.02, ch, false);
+  });
+  // backrest spine + tall padded back, leaning slightly back
+  mk(new THREE.BoxGeometry(0.06, 0.30, 0.03), metal, 0, 0.55, 0.26, ch, false);
+  const back = mk(new THREE.BoxGeometry(0.48, 0.62, 0.07), fabric, 0, 0.98, 0.29, ch, true);
+  back.rotation.x = -0.10;
+  const stripe = mk(new THREE.BoxGeometry(0.05, 0.56, 0.01), trim, 0, 0.98, 0.33, ch, false);
+  stripe.rotation.x = -0.10;
+  mk(new THREE.BoxGeometry(0.26, 0.10, 0.06), fabric, 0, 1.36, 0.33, ch, false); // headrest
+  return ch;
+}
+
+function buildStation(id) {
+  const meta = BOTS[id];
+  const g = grp(meta.x, PLATFORM_Y, meta.z, scene);
+  g.rotation.y = meta.ry;
+  g.userData.bot = id;
+  STATIONS[id] = g;
+
+  const accent = new THREE.Color(meta.accent);
+  const body = mat(0x1a1f28, 0.32, 0.78);
+  const dark = mat(0x0e1218, 0.4, 0.6);
+  // console body — seated command desk (Rocketbox sit-at-table pose, seat ~0.46 m)
+  const isChief = id === 'ceo';
+  const deskW = isChief ? 2.6 : 1.85;
+  const deskY = 0.74;
+  const desk = mk(new THREE.BoxGeometry(deskW, 0.06, 0.90), body, 0, deskY, -0.04, g);
+  mk(new THREE.BoxGeometry(deskW - 0.2, deskY - 0.03, 0.14), body, 0, (deskY - 0.03) / 2, 0.34, g);
+  mk(new THREE.BoxGeometry(0.07, deskY - 0.03, 0.62), body, -deskW/2 + 0.08, (deskY - 0.03) / 2, -0.02, g);
+  mk(new THREE.BoxGeometry(0.07, deskY - 0.03, 0.62), body,  deskW/2 - 0.08, (deskY - 0.03) / 2, -0.02, g);
+  // holo keyboard strip
+  const kb = mk(new THREE.BoxGeometry(deskW - 0.5, 0.02, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0x0a1018, emissive: accent, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.4 }),
+    0, deskY + 0.04, 0.16, g, false);
+  // task chair under the staff (local +Z is the pad, where the person sits)
+  buildOfficeChair(g, accent, 0.74);
+  // floor pad
+  const pad = mk(new THREE.CylinderGeometry(0.7, 0.7, 0.03, 32),
+    new THREE.MeshStandardMaterial({ color: 0x10141c, emissive: accent, emissiveIntensity: 0.18, roughness: 0.6, metalness: 0.4 }),
+    0, 0.02, 0.7, g, false);
+  // nameplate
+  const nc = cvs(512, 96), ngx = nc.getContext('2d');
+  ngx.fillStyle = '#0b0e14'; ngx.fillRect(0,0,512,96);
+  ngx.fillStyle = meta.accent; ngx.fillRect(0,0,8,96);
+  ngx.font = '600 36px "IBM Plex Sans", sans-serif';
+  ngx.fillStyle = '#e8eef7'; ngx.textBaseline = 'middle';
+  ngx.fillText(meta.name, 28, 40);
+  ngx.font = '500 22px "IBM Plex Sans", sans-serif';
+  ngx.fillStyle = '#8b96ad';
+  ngx.fillText(ZONES[meta.zone].label.toUpperCase(), 28, 72);
+  const ntex = ctex(nc);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.16), new THREE.MeshBasicMaterial({ map: ntex }));
+  plate.position.set(0, 0.62, 0.42);
+  g.add(plate);
+
+  // monitor(s)
+  const monW = isChief ? 1024 : 896, monH = isChief ? 640 : 560;
+  makeMonitor(g, monW, monH, new THREE.Vector3(0, 1.32, -0.22), new THREE.Euler(-0.10, 0, 0), id);
+  if (isChief) {
+    // slightly larger command dais
+    mk(new THREE.CylinderGeometry(1.5, 1.7, 0.12, 32), mat(0x1c222c, 0.3, 0.85, { emissive: 0x3a2a08, emissiveIntensity: 0.2 }), 0, 0.06, 0.3, g, false);
+  }
+  // pick helper (invisible)
+  const pick = new THREE.Mesh(new THREE.BoxGeometry(deskW, 2.2, 1.8), new THREE.MeshBasicMaterial({ visible: false }));
+  pick.position.set(0, 1.1, 0.2);
+  pick.userData.bot = id;
+  pick.userData.pick = true;
+  g.add(pick);
+
+  // camera focus points (world, computed later)
+  return g;
+}
+
+BOT_IDS.forEach(buildStation);
+
+// Zone plaques (floating Cinzel labels)
+(function zonePlaques() {
+  const groups = {};
+  BOT_IDS.forEach(id => {
+    const z = BOTS[id].zone;
+    (groups[z] = groups[z] || []).push(BOTS[id]);
+  });
+  Object.keys(groups).forEach(z => {
+    const list = groups[z];
+    const cx = list.reduce((s, b) => s + b.x, 0) / list.length;
+    const cz = list.reduce((s, b) => s + b.z, 0) / list.length;
+    const c = cvs(512, 128), g = c.getContext('2d');
+    g.clearRect(0,0,512,128);
+    g.font = '700 64px Cinzel, serif';
+    g.fillStyle = ZONES[z].color;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = ZONES[z].color; g.shadowBlur = 16;
+    g.fillText(ZONES[z].label.toUpperCase(), 256, 64);
+    const tex = ctex(c);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+    }));
+    mesh.position.set(cx, PLATFORM_Y + 3.15, cz);
+    scene.add(mesh);
+    HOLOS.push({ mesh, kind: 'plaque' });
+  });
+})();
+
+// Floating holographic zone-summary panels
+(function holoPanels() {
+  const placements = [
+    { zone: 'command',      x:  3.8,  y: 3.6, z: -8.2 },
+    { zone: 'content',      x:-14.2,  y: 3.4, z:  1.4 },
+    { zone: 'intelligence', x:-14.2,  y: 3.4, z: -5.2 },
+    { zone: 'news',         x:-14.2,  y: 3.4, z:  7.6 },
+    { zone: 'clients',      x: 14.2,  y: 3.5, z:  2.6 },
+    { zone: 'product',      x: 14.2,  y: 3.4, z: -6.6 },
+    { zone: 'finance',      x:  8.0,  y: 3.4, z: -8.6 },
+    { zone: 'ops',          x: -1.0,  y: 3.4, z: -8.8 },
+  ];
+  placements.forEach((p, i) => {
+    const c = cvs(512, 320), ctx = c.getContext('2d');
+    const tex = ctex(c);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.06), new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: 0.88, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    }));
+    mesh.position.set(p.x, PLATFORM_Y + p.y, p.z);
+    mesh.rotation.y = p.x > 0 ? -0.4 : (p.x < 0 ? 0.4 : 0);
+    scene.add(mesh);
+    HOLOS.push({ mesh, canvas: c, ctx, tex, zone: p.zone, t0: i * 0.6, kind: 'holo' });
+  });
+})();
+
+function paintHolo(H) {
+  const { ctx: c, canvas, zone } = H;
+  const w = canvas.width, h = canvas.height;
+  c.clearRect(0,0,w,h);
+  const col = ZONES[zone].color;
+  c.strokeStyle = col; c.globalAlpha = 0.7; c.lineWidth = 3; c.strokeRect(8, 8, w-16, h-16);
+  c.globalAlpha = 1;
+  c.fillStyle = col;
+  c.font = '700 28px Cinzel, serif';
+  c.textAlign = 'left'; c.textBaseline = 'top';
+  c.fillText(ZONES[zone].label.toUpperCase(), 24, 22);
+  const members = BOT_IDS.filter(id => BOTS[id].zone === zone);
+  let y = 68;
+  members.forEach(id => {
+    const b = hq.bots[id];
+    c.fillStyle = STATE_COL[b.state] || '#8a97b3';
+    c.beginPath(); c.arc(34, y + 10, 6, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#e8eef7';
+    c.font = '500 22px "IBM Plex Sans", sans-serif';
+    c.fillText(b.name, 52, y);
+    c.fillStyle = '#9db0c8';
+    c.font = '400 16px "IBM Plex Sans", sans-serif';
+    const line = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
+    c.fillText(line.length > 40 ? line.slice(0, 38) + '…' : line, 52, y + 24);
+    y += 56;
+  });
+  H.tex.needsUpdate = true;
+}
+
+/* ---------- Giant curved main console ---------- */
+const TV = { w: 2048, h: 896 };
+TV.canvas = cvs(TV.w, TV.h);
+TV.ctx = TV.canvas.getContext('2d');
+TV.tex = ctex(TV.canvas);
+TV.tex.wrapS = THREE.RepeatWrapping;
+TV.tex.repeat.x = -1;
+TV.tex.center.set(0.5, 0.5);
+(function buildTV() {
+  // Cylinder along Y; vertex = (R*sin(θ), y, R*cos(θ)). θ=π is the -Z side.
+  // Axis sits on the +Z side of the wall so the concave inner face looks at the platform.
+  const R = 22, theta = 0.42 * Math.PI;
+  const zAxis = -14.6 + R; // surface at θ=π sits near z = -14.6
+  const thetaStart = Math.PI - theta / 2;
+  const geo = new THREE.CylinderGeometry(R, R, 5.6, 80, 1, true, thetaStart, theta);
+  const matTV = new THREE.MeshStandardMaterial({
+    map: TV.tex, emissive: 0xffffff, emissiveMap: TV.tex, emissiveIntensity: 1.2,
+    roughness: 0.28, metalness: 0.15, side: THREE.BackSide, toneMapped: false,
+  });
+  const screen = new THREE.Mesh(geo, matTV);
+  screen.position.set(0, PLATFORM_Y + 4.15, zAxis);
+  scene.add(screen);
+  const frame = new THREE.Mesh(
+    new THREE.CylinderGeometry(R + 0.12, R + 0.12, 5.85, 80, 1, true, thetaStart, theta),
+    mat(0x151920, 0.35, 0.8)
+  );
+  frame.position.copy(screen.position);
+  scene.add(frame);
+  const led = new THREE.MeshBasicMaterial({ color: 0xf0b429 });
+  for (let i = 0; i < 11; i++) {
+    const a = thetaStart + (i / 10) * theta;
+    const lx = Math.sin(a) * (R + 0.18);
+    const lz = zAxis + Math.cos(a) * (R + 0.18);
+    mk(new THREE.SphereGeometry(0.07, 10, 8), led, lx, PLATFORM_Y + 7.05, lz, scene, false);
+  }
+})();
+
+function paintTV() {
+  const c = TV.ctx, w = TV.w, h = TV.h;
+  c.fillStyle = '#06080e'; c.fillRect(0,0,w,h);
+  // three columns
+  const cols = [0, w/3, 2*w/3], cw = w/3;
+  // left: mission counts
+  c.fillStyle = '#f0b429';
+  c.font = '700 28px Cinzel, serif';
+  c.textAlign = 'left'; c.textBaseline = 'top';
+  c.fillText('MISSION', 48, 32);
+  const m = data.mission;
+  c.fillStyle = '#e8eef7';
+  c.font = '500 26px "IBM Plex Sans", sans-serif';
+  if (!m) {
+    c.fillStyle = '#8b96ad';
+    c.fillText('No mission running', 48, 80);
+  } else {
+    c.fillText(m.title.length > 42 ? m.title.slice(0, 40) + '…' : m.title, 48, 78);
+    c.fillStyle = '#8b96ad';
+    c.font = '400 18px "IBM Plex Sans", sans-serif';
+    c.fillText('Stage  ·  ' + (m.stage || '—'), 48, 116);
+  }
+  const counts = data.board.counts;
+  const verified = data.board.sources.filter(s => s.verified).length;
+  const tiles = [
+    { l: 'RUN TIME', v: m ? fmtDur(counts.runtime) : '—', col: '#4db8ff' },
+    { l: 'HANDOFFS', v: m ? String(counts.handoffs) : '—', col: '#4ade80' },
+    { l: 'REJECTS',  v: m ? String(counts.rejects)  : '—', col: '#ff6b6b' },
+    { l: 'VERIFIED', v: data.board.sources.length ? String(verified) : '—', col: '#f0b429' },
+  ];
+  tiles.forEach((t, i) => {
+    const x = 48 + (i % 2) * 300, y = 180 + Math.floor(i / 2) * 200;
+    c.fillStyle = 'rgba(255,255,255,0.04)';
+    c.fillRect(x, y, 280, 170);
+    c.fillStyle = '#8b96ad';
+    c.font = '600 16px "IBM Plex Sans", sans-serif';
+    c.fillText(t.l, x + 20, y + 22);
+    c.fillStyle = t.col;
+    c.font = '600 58px "IBM Plex Mono", monospace';
+    c.fillText(t.v, x + 20, y + 64);
+  });
+
+  // centre: activity chart from real events
+  c.save();
+  c.beginPath(); c.rect(cw, 0, cw, h); c.clip();
+  c.fillStyle = '#f0b429';
+  c.font = '700 28px Cinzel, serif';
+  c.textAlign = 'left';
+  c.fillText('ACTIVITY', cw + 40, 32);
+  const evs = [];
+  data.events.forEach(e => evs.push({ t: tms(e.time), s: e.state }));
+  (hq.feed || []).forEach(e => evs.push({ t: tms(e.time), s: e.state }));
+  evs.sort((a, b) => a.t - b.t);
+  if (!evs.length) {
+    c.fillStyle = '#8b96ad';
+    c.font = '500 22px "IBM Plex Sans", sans-serif';
+    c.fillText('No activity yet', cw + 40, h/2);
+  } else {
+    const t0 = evs[0].t, t1 = evs[evs.length-1].t || t0+1;
+    const span = Math.max(60_000, t1 - t0);
+    const buckets = 24;
+    const countsB = new Array(buckets).fill(0);
+    evs.forEach(e => {
+      const k = Math.min(buckets-1, Math.floor(((e.t - t0) / span) * buckets));
+      if (k >= 0) countsB[k]++;
+    });
+    const mx = Math.max(1, ...countsB);
+    const bx = cw + 50, by = h - 80, bw = cw - 100, bh = h - 200;
+    countsB.forEach((n, i) => {
+      const barH = (n / mx) * bh;
+      const x = bx + i * (bw / buckets);
+      c.fillStyle = n ? '#4db8ff' : 'rgba(255,255,255,0.04)';
+      c.globalAlpha = 0.85;
+      c.fillRect(x + 4, by - barH, (bw / buckets) - 8, barH);
+    });
+    c.globalAlpha = 1;
+    c.fillStyle = '#8b96ad';
+    c.font = '400 14px "IBM Plex Sans", sans-serif';
+    c.fillText(evs.length + ' events  ·  real timeline', bx, by + 24);
+  }
+  c.restore();
+
+  // right: HQ bot grid
+  c.fillStyle = '#f0b429';
+  c.font = '700 28px Cinzel, serif';
+  c.textAlign = 'left';
+  c.fillText('STATIONS', 2*cw + 40, 32);
+  const cellW = (cw - 70) / 2, cellH = 96;
+  BOT_IDS.forEach((id, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 2*cw + 36 + col * (cellW + 10);
+    const y = 80 + row * (cellH + 10);
+    const b = hq.bots[id];
+    c.fillStyle = 'rgba(255,255,255,0.04)';
+    c.fillRect(x, y, cellW, cellH);
+    c.fillStyle = STATE_COL[b.state] || '#8a97b3';
+    c.beginPath(); c.arc(x + 22, y + 28, 8, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#e8eef7';
+    c.font = '600 18px "IBM Plex Sans", sans-serif';
+    c.fillText(b.name.length > 22 ? b.name.slice(0, 20)+'…' : b.name, x + 40, y + 18);
+    c.fillStyle = '#9db0c8';
+    c.font = '400 14px "IBM Plex Sans", sans-serif';
+    const line = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
+    c.fillText(line.length > 32 ? line.slice(0, 30)+'…' : line, x + 40, y + 48);
+  });
+  TV.tex.needsUpdate = true;
+}
+
+function refreshScreens(force) {
+  BOT_IDS.forEach(id => {
+    const S = SCREEN[id];
+    if (!S) return;
+    const painter = PAINTERS[id] || ((s) => paintGeneric(s, id));
+    painter(S);
+    S.tex.needsUpdate = true;
+  });
+  HOLOS.forEach(H => { if (H.kind === 'holo') paintHolo(H); });
+  paintTV();
+}
+
+/* ---------- Set dressing: glass alcove, bench, coffee, servers, plants ---------- */
+(function dressing() {
+  // Glass briefing alcove on +X rear
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.2, 4.2),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x9ec4e8, metalness: 0.05, roughness: 0.08, transmission: 0.7,
+      thickness: 0.15, transparent: true, opacity: 0.35, envMapIntensity: 1.0,
+    }));
+  glass.position.set(16.5, PLATFORM_Y + 1.7, -9.5);
+  scene.add(glass);
+  const table = mk(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 24), mat(0x1c222c, 0.3, 0.8), 16.5, PLATFORM_Y + 0.95, -9.5, scene);
+  mk(new THREE.CylinderGeometry(0.12, 0.18, 0.9, 12), mat(0x1c222c, 0.3, 0.8), 16.5, PLATFORM_Y + 0.48, -9.5, scene, false);
+
+  // Low steel bench (-X front)
+  mk(new THREE.BoxGeometry(3.4, 0.12, 0.9), mat(0x1c222c, 0.35, 0.75), -8, PLATFORM_Y + 0.42, 11.2, scene);
+  mk(new THREE.BoxGeometry(3.4, 0.4, 0.12), mat(0x1c222c, 0.35, 0.75), -8, PLATFORM_Y + 0.7, 10.8, scene);
+
+  // Coffee / utility
+  const cg = grp(8.5, PLATFORM_Y, 11.0, scene);
+  mk(new THREE.BoxGeometry(1.3, 1.0, 0.7), mat(0x1a1e26, 0.4, 0.7), 0, 0.5, 0, cg);
+  mk(new THREE.CylinderGeometry(0.12, 0.1, 0.22, 16), mat(0x2a2018, 0.5, 0.2, { emissive: 0x3a2010, emissiveIntensity: 0.2 }), 0.2, 1.12, 0.05, cg, false);
+  const steam = mk(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.25 }), 0.2, 1.32, 0.05, cg, false);
+  steam.userData.steam = true;
+
+  // Server columns
+  for (let s = 0; s < 3; s++) {
+    const sg = grp(-17 + s * 0.9, 0, -10, scene);
+    mk(new THREE.BoxGeometry(0.7, 3.4, 0.7), mat(0x14181f, 0.4, 0.6), 0, 1.7, 0, sg);
+    for (let r = 0; r < 10; r++) {
+      const on = ((s + r) % 3) !== 0;
+      const col = on ? (r % 2 ? 0x34d399 : 0x4db8ff) : 0x1a2030;
+      const led = mk(new THREE.BoxGeometry(0.5, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: col }), 0, 0.4 + r * 0.28, 0.37, sg, false);
+      led.userData.blink = on ? 0.4 + (s+r)*0.17 : 0;
+    }
+  }
+
+  // Simple plants (stylised, dark foliage — not cartoonish)
+  function plant(x, z) {
+    const p = grp(x, PLATFORM_Y, z, scene);
+    mk(new THREE.CylinderGeometry(0.16, 0.2, 0.28, 12), mat(0x2a1c12, 0.7, 0.1), 0, 0.14, 0, p, false);
+    const leaf = mat(0x1a3a28, 0.75, 0.05);
+    for (let i = 0; i < 5; i++) {
+      const lf = mk(new THREE.SphereGeometry(0.18, 10, 8), leaf, Math.cos(i)*0.16, 0.5 + (i%3)*0.12, Math.sin(i)*0.16, p, false);
+      lf.scale.set(1, 1.4, 0.7);
+    }
+  }
+  plant(-14, 11); plant(14, 11); plant(-16, 2); plant(16, -2);
+})();
+
+
+/* =====================================================================
+   STAFF: GLB humans with animation, high-quality procedural fallback
+   ===================================================================== */
+const PEOPLE = {}; // id -> { group, mixer, actions, update, setWalk, setWork, tablet, root, kind }
+const CDN_MALE   = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Soldier.glb';
+const CDN_FEMALE = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Michelle.glb';
+const LOCAL_HTTP = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const MODEL_URLS = {
+  male:   LOCAL_HTTP ? 'models/Soldier.glb' : CDN_MALE,
+  female: LOCAL_HTTP ? 'models/Michelle.glb' : CDN_FEMALE,
+};
+const MODEL_FALLBACK = { male: CDN_MALE, female: CDN_FEMALE };
+const loadedModels = { male: null, female: null, anim: null }; // { scene, clips }
+// Per-bot Microsoft Rocketbox staff (MIT). Localhost serves from this folder;
+// the Mac file:// copy loads the same files from a public Supabase bucket.
+const STAFF_HEIGHT = {
+  ceo: 1.80, forge: 1.74, vemisis: 1.66, atlas: 1.76, client_success: 1.68,
+  gvnfit_engine: 1.75, chappix: 1.72, kairo: 1.65, forgex: 1.73, finance: 1.78,
+  tn_news: 1.74, vickie: 1.67, vayron: 1.77,
+};
+const STAFF_BASE_LOCAL  = 'models/staff';
+const STAFF_BASE_PUBLIC = 'https://tlgudrtkdwzlynubsuiu.supabase.co/storage/v1/object/public/office-assets/staff';
+// Bump STAFF_REV whenever the GLBs change so browsers never reuse a cached standing (v3) model.
+const STAFF_REV = 'v4-rocketbox-sit-20261112';
+function staffUrl(id) {
+  return (LOCAL_HTTP ? STAFF_BASE_LOCAL : STAFF_BASE_PUBLIC) + '/' + id + '.glb?v=' + STAFF_REV;
+}
+function soldierUrl() { return LOCAL_HTTP ? 'models/Soldier.glb' : CDN_MALE; }
+
+function findBone(root, candidates) {
+  let found = null;
+  root.traverse(o => {
+    if (found || !o.name) return;
+    const n = o.name;
+    if (candidates.some(c => n === c || n.endsWith(c) || n.replace('mixamorig', '').replace(':', '') === c)) found = o;
+  });
+  return found;
+}
+function pickClip(clips, patterns) {
+  for (const p of patterns) {
+    const c = clips.find(x => p.test(x.name));
+    if (c) return c;
+  }
+  return null;
+}
+function fitFeetToGround(obj, height) {
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3(); box.getSize(size);
+  if (size.y < 0.01) return;
+  const s = height / size.y;
+  obj.scale.multiplyScalar(s);
+  obj.updateMatrixWorld(true);
+  box.setFromObject(obj);
+  obj.position.y -= box.min.y;
+}
+
+function makeTablet(color) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.18, 0.012),
+    new THREE.MeshStandardMaterial({ color: 0x11141a, emissive: color, emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.5 })
+  );
+  g.add(m);
+  const glow = new THREE.PointLight(color, 0.8, 1.2, 2);
+  glow.position.z = 0.05;
+  g.add(glow);
+  g.userData.mat = m.material;
+  g.userData.light = glow;
+  g.visible = false;
+  return g;
+}
+
+function tintOutfit(root, accentHex, isFemale) {
+  const accent = new THREE.Color(accentHex);
+  const skinHint = new THREE.Color(0xe0b8a0);
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach((m, i) => {
+      const cm = m.clone();
+      if (Array.isArray(o.material)) o.material[i] = cm; else o.material = cm;
+      if (!cm.color) return;
+      const hsl = { h:0, s:0, l:0 };
+      cm.color.getHSL(hsl);
+      // leave skin (low sat, mid-high light, warm) and eyes/hair (very dark) alone
+      const isDark = hsl.l < 0.18;
+      const isSkin = hsl.s < 0.45 && hsl.l > 0.35 && hsl.l < 0.85;
+      const name = (o.name || '').toLowerCase();
+      const isHair = /hair|scalp|brow/.test(name);
+      if (isSkin || isHair || isDark) return;
+      // clothing: pull hue toward accent, keep it fabric-like
+      // Subtle multiply toward the zone colour; keep the original map readable.
+      const target = accent.clone();
+      target.offsetHSL(0, -0.2, -0.12);
+      cm.color.lerp(new THREE.Color(0x3a4558).lerp(target, 0.45), 0.4);
+      if (cm.roughness != null) cm.roughness = Math.max(cm.roughness || 0.5, 0.45);
+      if (cm.metalness != null) cm.metalness = Math.min(cm.metalness ?? 0, 0.2);
+      cm.envMapIntensity = 0.65;
+    });
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+}
+
+function createGlbPerson(id, bodyData, animData, opts) {
+  const meta = BOTS[id];
+  const isStaff = !!(opts && opts.staff);
+  const root = cloneSkeleton(bodyData.scene);
+  // Hide visor / weapons / backpack leftovers (Soldier visor; any leftover props)
+  root.traverse(o => {
+    const n = (o.name || '').toLowerCase();
+    if (/visor|helmet|gun|rifle|weapon|pistol|backpack|beta_joints/.test(n)) o.visible = false;
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
+  });
+  // Designed staff already have unique outfits baked in; only tint the Soldier fallback.
+  if (!isStaff) tintOutfit(root, meta.accent, meta.female);
+  const height = STAFF_HEIGHT[id] || (meta.female ? 1.66 : (id === 'ceo' ? 1.78 : 1.72));
+  fitFeetToGround(root, height);
+  const mixer = new THREE.AnimationMixer(root);
+  const clips = (animData && animData.clips && animData.clips.length) ? animData.clips : (bodyData.clips || []);
+  const idleClip = pickClip(clips, [/^Idle$/, /Idle_Neutral/i, /^idle$/i, /idle(?!_gun|_sword)/i, /stand/i, /breath/i]);
+  const walkClip = pickClip(clips, [/^Walk$/, /walk/i]);
+  const sitClip  = pickClip(clips, [/^Sit$/, /sit_table/i, /Sit_Table/i, /sit/i]);
+  const waveClip = pickClip(clips, [/^Wave$/, /wave/i]);
+  const workClip = pickClip(clips, [/^Interact$/, /work_table/i, /Interact/i]);
+  const actions = {};
+  function startAction(key, clip, weight, timeScale) {
+    if (!clip) return;
+    const a = mixer.clipAction(clip);
+    a.play(); a.weight = weight;
+    if (timeScale) a.timeScale = timeScale;
+    actions[key] = a;
+  }
+  // Default at the desk is Sit when the clip exists; standing Idle is the fallback.
+  const atDesk = sitClip || idleClip;
+  startAction('sit', sitClip, sitClip ? 1 : 0);
+  startAction('idle', idleClip, sitClip ? 0 : 1);
+  startAction('walk', walkClip, 0, 1.05);
+  startAction('wave', waveClip, 0);
+  startAction('work', workClip, 0);
+  if (actions.sit) actions.sit.time = 0.4;
+  else if (actions.idle) actions.idle.time = 0.4;
+  // Plant feet after the first posed frame, so bind-pose / clip hip offsets don't sink or float.
+  try { mixer.update(0.05); } catch (e) {}
+  root.updateMatrixWorld(true);
+  const _box = new THREE.Box3().setFromObject(root);
+  if (isFinite(_box.min.y)) root.position.y -= _box.min.y;
+  // working: light arm bob on shoulder bones (Mixamo + Quaternius names)
+  const lArm = findBone(root, ['LeftArm', 'LeftShoulder', 'upper_arm.L', 'UpperArm.L', 'Shoulder.L']);
+  const rArm = findBone(root, ['RightArm', 'RightShoulder', 'upper_arm.R', 'UpperArm.R', 'Shoulder.R']);
+  const rHand = findBone(root, ['RightHand', 'RightWrist', 'hand.R', 'Wrist.R', 'Hand.R']);
+  const tablet = makeTablet(0x4db8ff);
+  if (rHand) {
+    // Quaternius Wrist.R faces along +Y of the bone; sit the tablet in the palm.
+    tablet.rotation.set(Math.PI / 2, 0, 0);
+    tablet.position.set(0, 0.04, 0.06);
+    rHand.add(tablet);
+  } else { tablet.position.set(0.25, 1.1, 0.15); root.add(tablet); }
+
+  let walkW = 0, work = 0;
+  const group = new THREE.Group();
+  group.add(root);
+  group.userData.bot = id;
+  return {
+    group, mixer, actions, kind: isStaff ? 'staff' : 'glb', tablet, root,
+    update(dt, t) {
+      mixer.update(dt);
+      // Seated (Sit) at the desk by default — idle, sleeping, working or waiting.
+      // Stand only while away from the chair: Walk when moving, standing Idle while handing over.
+      const away = !!this._path;
+      const deskClip = (!away && actions.sit) ? actions.sit : (actions.idle || actions.sit);
+      if (actions.walk && deskClip) {
+        const target = this.walking ? 1 : 0;
+        walkW = lerp(walkW, target, Math.min(1, dt * 6));
+        actions.walk.weight = walkW;
+        if (actions.sit) actions.sit.weight = deskClip === actions.sit ? 1 - walkW : 0;
+        if (actions.idle) actions.idle.weight = deskClip === actions.idle ? 1 - walkW : 0;
+        if (actions.work) actions.work.weight = 0;
+      }
+      // Light arm motion only if we have no sit/work clip (procedural fallback).
+      if (!this.walking && work > 0.1 && lArm && rArm && !actions.sit) {
+        const a = Math.sin(t * 8) * 0.12 * work;
+        lArm.rotation.x += a;
+        rArm.rotation.x -= a * 0.8;
+      }
+    },
+    setWalk(v) { this.walking = !!v; },
+    setWork(v) { work = v; },
+    showTablet(on, rejected) {
+      tablet.visible = !!on;
+      const col = rejected ? 0xff3b3b : 0x4db8ff;
+      tablet.userData.mat.emissive.setHex(col);
+      tablet.userData.light.color.setHex(col);
+    },
+    walking: false,
+  };
+}
+
+function createProceduralPerson(id) {
+  const meta = BOTS[id];
+  const g = new THREE.Group();
+  const skinCol = meta.female ? 0xe8c2a8 : 0xd4a888;
+  const skin = mat(skinCol, 0.65, 0.0);
+  const shirt = mat(new THREE.Color(meta.accent).lerp(new THREE.Color(0x1a1e28), 0.55).getHex(), 0.78, 0.04);
+  const pants = mat(0x1c2430, 0.8, 0.04);
+  const hairC = mat(meta.female ? 0x2a1a12 : 0x1a1410, 0.7, 0);
+  const shoe = mat(0x121416, 0.5, 0.15);
+
+  const hips = grp(0, 0.92, 0, g);
+  const pelvis = mk(new THREE.CapsuleGeometry(0.14, 0.12, 6, 10), pants, 0, 0, 0, hips, true);
+  const torso = grp(0, 0.22, 0, hips);
+  mk(new THREE.CapsuleGeometry(0.18, 0.36, 6, 12), shirt, 0, 0.22, 0, torso, true);
+  // jacket lapel pin
+  mk(new THREE.SphereGeometry(0.025, 8, 8), new THREE.MeshBasicMaterial({ color: meta.accent }), 0.12, 0.28, 0.16, torso, false);
+  const neck = mk(new THREE.CapsuleGeometry(0.05, 0.06, 4, 8), skin, 0, 0.50, 0, torso, true);
+  const head = grp(0, 0.68, 0, torso);
+  mk(new THREE.SphereGeometry(0.105, 16, 14), skin, 0, 0, 0.01, head, true);
+  // hair cap
+  const hair = mk(new THREE.SphereGeometry(0.11, 14, 12, 0, Math.PI*2, 0, Math.PI*0.58), hairC, 0, 0.03, -0.005, head, false);
+  if (meta.female) {
+    mk(new THREE.SphereGeometry(0.07, 10, 8), hairC, 0.08, -0.02, -0.06, head, false);
+    mk(new THREE.SphereGeometry(0.07, 10, 8), hairC, -0.08, -0.02, -0.06, head, false);
+  }
+  // eyes
+  const eye = mat(0x1a1a1a, 0.3, 0);
+  mk(new THREE.SphereGeometry(0.016, 8, 8), eye,  0.035, 0.01, 0.095, head, false);
+  mk(new THREE.SphereGeometry(0.016, 8, 8), eye, -0.035, 0.01, 0.095, head, false);
+
+  function limb(parent, upperLen, lowerLen, upperR, lowerR, upperMat, lowerMat, side) {
+    const root = grp(side * 0.22, 0.36, 0, parent);
+    const upper = grp(0, 0, 0, root);
+    mk(new THREE.CapsuleGeometry(upperR, upperLen, 5, 8), upperMat, 0, -upperLen/2, 0, upper, true);
+    const elbow = grp(0, -upperLen, 0, upper);
+    mk(new THREE.CapsuleGeometry(lowerR, lowerLen, 5, 8), lowerMat, 0, -lowerLen/2, 0, elbow, true);
+    const hand = grp(0, -lowerLen, 0, elbow);
+    mk(new THREE.SphereGeometry(0.04, 8, 8), skin, 0, 0, 0, hand, true);
+    return { root, upper, elbow, hand };
+  }
+  const lArm = limb(torso, 0.28, 0.26, 0.055, 0.045, shirt, skin, -1);
+  const rArm = limb(torso, 0.28, 0.26, 0.055, 0.045, shirt, skin,  1);
+  lArm.root.rotation.z =  0.15; rArm.root.rotation.z = -0.15;
+  lArm.root.rotation.x = -0.15; rArm.root.rotation.x = -0.15;
+
+  function leg(side) {
+    const root = grp(side * 0.09, -0.08, 0, hips);
+    const thigh = grp(0, 0, 0, root);
+    mk(new THREE.CapsuleGeometry(0.07, 0.36, 5, 8), pants, 0, -0.18, 0, thigh, true);
+    const knee = grp(0, -0.38, 0, thigh);
+    mk(new THREE.CapsuleGeometry(0.055, 0.34, 5, 8), pants, 0, -0.17, 0, knee, true);
+    const foot = grp(0, -0.36, 0.04, knee);
+    mk(new THREE.BoxGeometry(0.09, 0.06, 0.2), shoe, 0, -0.03, 0.04, foot, true);
+    return { root, thigh, knee, foot };
+  }
+  const lLeg = leg(-1), rLeg = leg(1);
+
+  const tablet = makeTablet(0x4db8ff);
+  rArm.hand.add(tablet);
+  tablet.rotation.set(-Math.PI/2, 0, 0);
+  tablet.position.set(0, 0, 0.06);
+
+  g.userData.bot = id;
+  let walking = false, work = 0;
+  // Stand so feet sit at y=0: hips at 0.92 is designed for that.
+  return {
+    group: g, mixer: null, kind: 'proc', tablet, root: g,
+    update(dt, t) {
+      const walk = walking ? 1 : 0;
+      const spd = walking ? 8.5 : 1.4;
+      const swing = Math.sin(t * spd) * (0.55 * walk + 0.03);
+      lLeg.thigh.rotation.x =  swing;
+      rLeg.thigh.rotation.x = -swing;
+      lLeg.knee.rotation.x  =  Math.max(0, -swing) * 0.8;
+      rLeg.knee.rotation.x  =  Math.max(0,  swing) * 0.8;
+      lArm.upper.rotation.x = -swing * 0.6 - 0.2 * work;
+      rArm.upper.rotation.x =  swing * 0.6 - 0.2 * work;
+      if (work && !walking) {
+        rArm.elbow.rotation.x = -0.9 - Math.sin(t * 9) * 0.25;
+        lArm.elbow.rotation.x = -0.6;
+      } else {
+        rArm.elbow.rotation.x = -0.2 * walk;
+        lArm.elbow.rotation.x = -0.2 * walk;
+      }
+      hips.position.y = 0.92 + Math.abs(Math.sin(t * spd)) * 0.03 * walk + Math.sin(t * 1.6) * 0.008;
+      torso.rotation.y = Math.sin(t * spd * 0.5) * 0.06 * walk;
+    },
+    setWalk(v) { walking = !!v; this.walking = walking; },
+    setWork(v) { work = v; },
+    showTablet(on, rejected) {
+      tablet.visible = !!on;
+      const col = rejected ? 0xff3b3b : 0x4db8ff;
+      tablet.userData.mat.emissive.setHex(col);
+      tablet.userData.light.color.setHex(col);
+    },
+    walking: false,
+  };
+}
+
+function placePerson(id, person) {
+  const meta = BOTS[id];
+  // Stand just in front of the console (local +Z of the station is toward the pad)
+  const station = STATIONS[id];
+  const g = person.group;
+  // Parent to scene so walks can cross the floor in world space
+  scene.add(g);
+  const sit = new THREE.Vector3(0, 0, 0.72);
+  station.localToWorld(sit);
+  sit.y = PLATFORM_Y;
+  g.position.copy(sit);
+  g.rotation.y = meta.ry + Math.PI;
+  person.home = sit.clone();
+  person.homeRot = meta.ry + Math.PI;
+  PEOPLE[id] = person;
+}
+
+function loadGLB(url) {
+  return new Promise((resolve, reject) => {
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
+    const to = setTimeout(() => reject(new Error('timeout ' + url)), 20000);
+    loader.load(url, gltf => {
+      clearTimeout(to);
+      resolve({ scene: gltf.scene, clips: gltf.animations || [] });
+    }, undefined, err => { clearTimeout(to); reject(err); });
+  });
+}
+async function loadGLBWithFallback(kind) {
+  const primary = MODEL_URLS[kind];
+  try {
+    return await loadGLB(primary);
+  } catch (e) {
+    (window.__ERR = window.__ERR || []).push(kind + ' primary: ' + (e && e.message || e));
+    if (MODEL_FALLBACK[kind] && MODEL_FALLBACK[kind] !== primary) {
+      return await loadGLB(MODEL_FALLBACK[kind]);
+    }
+    throw e;
+  }
+}
+
+async function spawnStaff() {
+  // Load the 13 unique staff models in parallel, plus Soldier as a per-bot fallback.
+  const soldierP = loadGLB(soldierUrl()).then(d => {
+    loadedModels.male = d; loadedModels.anim = d;
+    console.info('Soldier fallback clips', (d.clips||[]).map(c=>c.name));
+    return d;
+  }).catch(e => { console.warn('Soldier fallback failed', e); (window.__ERR=window.__ERR||[]).push('Soldier '+e); return null; });
+
+  const staffJobs = BOT_IDS.map(id => loadGLB(staffUrl(id)).then(d => {
+    console.info('staff', id, (d.clips||[]).map(c=>c.name));
+    return { id, data: d };
+  }).catch(e => {
+    console.warn('staff model failed', id, e);
+    (window.__ERR=window.__ERR||[]).push('staff '+id+' '+(e && e.message || e));
+    return { id, data: null };
+  }));
+
+  const [soldier, ...staff] = await Promise.all([soldierP, ...staffJobs]);
+  loadedModels.staff = {};
+  staff.forEach(s => { if (s.data) loadedModels.staff[s.id] = s.data; });
+
+  BOT_IDS.forEach(id => {
+    const body = (loadedModels.staff && loadedModels.staff[id]) || soldier || loadedModels.male;
+    const isStaff = !!(loadedModels.staff && loadedModels.staff[id]);
+    let person;
+    try {
+      if (body) person = createGlbPerson(id, body, body, { staff: isStaff });
+    } catch (e) { console.warn('clone failed', id, e); (window.__ERR=window.__ERR||[]).push('clone '+id+' '+e); }
+    if (!person) { (window.__ERR=window.__ERR||[]).push('fallback proc '+id); person = createProceduralPerson(id); }
+    placePerson(id, person);
+  });
+}
+
+/* ---- Walking / handoffs ----
+   Sender stands up, walks round the desk to the receiver carrying a sheet of paper
+   (white = handoff, RED = Reviewer rejection), hands it over (sheet lands on the
+   receiver's desk), walks back and sits down again. Driven by handoff / rejected
+   events in team-status.json (and hq-status.json feed events with toBot/to). */
+const jobQueue = [];
+let activeJobs = 0;
+function enqueueWalk(fromId, toId, rejected) {
+  if (!PEOPLE[fromId] || !PEOPLE[toId] || fromId === toId) return;
+  if (jobQueue.length > 8) jobQueue.shift();
+  jobQueue.push({ fromId, toId, rejected: !!rejected });
+}
+function deskW(id) { return id === 'ceo' ? 2.6 : 1.85; }
+function stationPt(id, lx, lz) {
+  const v = new THREE.Vector3(lx, 0, lz);
+  STATIONS[id].updateMatrixWorld(true);
+  STATIONS[id].localToWorld(v);
+  v.y = PLATFORM_Y;
+  return v;
+}
+// side of the desk nearer the room centre, and a point out in the room on that side
+function exitPts(id) {
+  const sx = deskW(id) / 2 + 0.42;
+  const a = stationPt(id, sx, 0.72), b = stationPt(id, -sx, 0.72);
+  const s = a.lengthSq() < b.lengthSq() ? sx : -sx;
+  const f = stationPt(id, s, 2.1), r = stationPt(id, s, -1.5);
+  const roomZ = f.lengthSq() < r.lengthSq() ? 2.1 : -1.5;
+  return { side: stationPt(id, s, 0.72), room: stationPt(id, s, roomZ), hand: stationPt(id, s * 0.78, 0.98) };
+}
+const PAPER_GEO = new THREE.BoxGeometry(0.22, 0.30, 0.01);
+function paperMat(rejected) {
+  return new THREE.MeshStandardMaterial({ color: rejected ? 0xff1a1a : 0xf4f4ef, emissive: rejected ? 0xff2222 : 0x666660,
+    emissiveIntensity: rejected ? 1.15 : 0.4, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide, toneMapped: false });
+}
+function attachPaper(p, rejected) {
+  if (!p.paper) {
+    p.paper = new THREE.Mesh(PAPER_GEO, paperMat(false));
+    p.paper.castShadow = true;
+    p.group.add(p.paper);
+  }
+  p.paper.material.dispose();
+  p.paper.material = paperMat(rejected);
+  // Held out in front of the torso, yawed so a side camera still sees the sheet (not just the edge).
+  p.paper.position.set(0.22, 1.14, 0.38);
+  p.paper.rotation.set(-0.25, 0.72, 0.08);
+  p.paper.visible = true;
+}
+const DESK_PAPERS = [];
+function dropPaperOnDesk(toId, rejected) {
+  const m = new THREE.Mesh(PAPER_GEO, paperMat(rejected));
+  m.rotation.set(-Math.PI / 2, 0, (Math.random() - 0.5) * 0.5);
+  m.position.set(0.42, 0.775, 0.16);
+  STATIONS[toId].add(m);
+  DESK_PAPERS.push({ m, ttl: 14 });
+}
+function walkMult() { return DEMO.on ? DEMO.speed : 1; }
+function startJob(job) {
+  const p = PEOPLE[job.fromId];
+  if (!p || p.busy) { jobQueue.push(job); return; }
+  p.busy = true;
+  activeJobs++;
+  const A = exitPts(job.fromId), B = exitPts(job.toId);
+  const out = [A.side, A.room, B.room, B.side, B.hand];
+  const back = [B.side, B.room, A.room, A.side, p.home.clone()];
+  p._path = out.concat([{ pause: 1.1, handover: true, face: PEOPLE[job.toId].home }], back);
+  p._seg = 0;
+  p._job = job;
+  p._wait = 0.35; // stand up first
+  attachPaper(p, job.rejected);
+  p.setWalk(true);
+  if (p.showTablet) p.showTablet(false, false);
+}
+function updateWalks(dt) {
+  if (activeJobs === 0 && jobQueue.length) startJob(jobQueue.shift());
+  const m = walkMult();
+  for (let i = DESK_PAPERS.length - 1; i >= 0; i--) {
+    DESK_PAPERS[i].ttl -= dt * m;
+    if (DESK_PAPERS[i].ttl <= 0) { const d = DESK_PAPERS[i].m; d.parent && d.parent.remove(d); d.material.dispose(); DESK_PAPERS.splice(i, 1); }
+  }
+  BOT_IDS.forEach(id => {
+    const p = PEOPLE[id];
+    if (!p || !p._path) return;
+    if (p.actions && p.actions.walk) p.actions.walk.timeScale = 1.05 * m;
+    if (p._wait > 0) { p._wait -= dt * m; return; }
+    const tgt = p._path[p._seg];
+    if (tgt && tgt.pause !== undefined) {
+      if (!tgt._t) {
+        tgt._t = 0;
+        p.setWalk(false); // brief standing pause while handing over
+        const f = new THREE.Vector3().subVectors(tgt.face, p.group.position);
+        p.group.rotation.y = Math.atan2(f.x, f.z);
+        if (p.actions && p.actions.sit && p.actions.idle) { p._handIdle = true; }
+      }
+      tgt._t += dt * m;
+      if (tgt._t > tgt.pause * 0.55 && p.paper && p.paper.visible) {
+        p.paper.visible = false;
+        dropPaperOnDesk(p._job.toId, p._job.rejected);
+      }
+      if (tgt._t >= tgt.pause) { p._handIdle = false; p.setWalk(true); p._seg++; }
+      return;
+    }
+    const pos = p.group.position;
+    const dir = new THREE.Vector3().subVectors(tgt, pos);
+    dir.y = 0;
+    const dist = dir.length();
+    const speed = 1.45 * m;
+    if (dist < 0.06) {
+      p._seg++;
+      if (p._seg >= p._path.length) {
+        p.group.position.copy(p.home);
+        p.group.rotation.y = p.homeRot;
+        p.setWalk(false);
+        if (p.paper) p.paper.visible = false;
+        p._path = null; p._job = null; p.busy = false;
+        if (p.actions && p.actions.walk) p.actions.walk.timeScale = 1.05;
+        activeJobs = Math.max(0, activeJobs - 1);
+      }
+      return;
+    }
+    dir.normalize();
+    pos.addScaledVector(dir, Math.min(dist, speed * dt));
+    pos.y = PLATFORM_Y;
+    const yaw = Math.atan2(dir.x, dir.z);
+    let dy = yaw - p.group.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    p.group.rotation.y += dy * Math.min(1, dt * 10 * m);
+  });
+}
+
+/* =====================================================================
+   INTERACTION
+   ===================================================================== */
+let fly = null, focused = null;
+function flyTo(pos, tgt, dur, done) {
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos.clone(), t1: tgt.clone(), el: 0, dur, done };
+  controls.enabled = false;
+}
+function focusBot(id) {
+  if (fly) return;
+  if (focused === id) { exitFocus(); return; }
+  focused = id;
+  const st = STATIONS[id];
+  // over-the-shoulder view onto this person's monitor
+  const cam = new THREE.Vector3(0.62, 1.95, 1.75);
+  const tgt = new THREE.Vector3(0, 1.30, -0.22);
+  st.updateMatrixWorld(true);
+  st.localToWorld(cam); st.localToWorld(tgt);
+  // keep camera above the platform
+  cam.y = Math.max(cam.y, PLATFORM_Y + 1.4);
+  flyTo(cam, tgt, 1.6);
+  $('card').classList.add('show');
+  renderCard();
+  document.querySelectorAll('.trow').forEach(el => el.classList.toggle('on', el.dataset.bot === id));
+  markPeople();
+}
+function exitFocus() {
+  if (!focused && !fly) return;
+  $('card').classList.remove('show');
+  focused = null;
+  document.querySelectorAll('.trow').forEach(el => el.classList.remove('on'));
+  markPeople();
+  flyTo(DEF_POS, DEF_TGT, 1.8, () => { controls.enabled = true; });
+}
+$('cBack').addEventListener('click', exitFocus);
+window.addEventListener('keydown', e => { if (e.key === 'Escape') exitFocus(); });
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+  if (moved > 6 || dt > 600) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const objs = [];
+  BOT_IDS.forEach(id => {
+    if (STATIONS[id]) objs.push(STATIONS[id]);
+    if (PEOPLE[id]) objs.push(PEOPLE[id].group);
+  });
+  const hits = ray.intersectObjects(objs, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && !o.userData.bot) o = o.parent;
+    if (o && o.userData.bot) { focusBot(o.userData.bot); return; }
+  }
+});
+
+function fitStage() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PR));
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloom.setSize(w, h);
+}
+window.addEventListener('resize', fitStage);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
+
+/* =====================================================================
+   HUD
+   ===================================================================== */
+function statusKind() {
+  const waitingHq = BOT_IDS.some(id => hq.bots[id].state === 'waiting');
+  const waitingChief = data.agents.chief && data.agents.chief.state === 'waiting';
+  if (waitingHq || waitingChief) return 'needs';
+  const workingHq = BOT_IDS.some(id => hq.bots[id].state === 'working' || hq.bots[id].state === 'error');
+  const workingC  = CONTENT_KEYS.some(k => {
+    const s = data.agents[k].state;
+    return s === 'working' || s === 'handoff' || s === 'rejected';
+  });
+  if (workingHq || workingC) return 'working';
+  return 'sleeping';
+}
+function renderHeader() {
+  const k = statusKind();
+  const pill = $('pill');
+  pill.className = 'pill ' + k;
+  pill.innerHTML = '<i></i><span>' + (k === 'needs' ? 'Needs you' : k === 'working' ? 'Working' : 'Sleeping') + (DEMO.on ? ' · DEMO' : '') + '</span>';
+  if (data.mission) {
+    $('mTitle').textContent = data.mission.title || 'Untitled mission';
+    $('mStage').textContent = 'Stage  ·  ' + (data.mission.stage || '—');
+  } else {
+    $('mTitle').textContent = 'No mission running';
+    $('mStage').textContent = 'All stations standing by';
+  }
+}
+function renderRoster() {
+  const el = $('roster');
+  el.innerHTML = BOT_IDS.map(id => {
+    const b = hq.bots[id];
+    const col = STATE_COL[b.state] || '#8a97b3';
+    const task = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
+    return `<div class="trow${focused===id?' on':''}" data-bot="${esc(id)}">
+      <span class="dot" style="color:${col}"></span>
+      <div class="who">${esc(b.name)} <small>${esc(ZONES[b.zone].label)}</small></div>
+      <div class="st">${esc(b.state)}</div>
+      <div class="task">${esc(task)}</div>
+    </div>`;
+  }).join('');
+  $('rosterCount').textContent = BOT_IDS.length + ' stations';
+  el.querySelectorAll('.trow').forEach(row => row.addEventListener('click', () => focusBot(row.dataset.bot)));
+}
+
+let feedFilter = 'all';
+function renderFilters() {
+  const el = $('filters');
+  const chips = ['all', ...Object.keys(ZONES)];
+  el.innerHTML = chips.map(z =>
+    `<button data-z="${z}" class="${feedFilter===z?'on':''}">${z==='all'?'All':ZONES[z].label}</button>`
+  ).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { feedFilter = b.dataset.z; renderFilters(); renderLog(); }));
+}
+
+const fresh = new Map();
+function evKey(e) { return [e.time, e.bot || e.agent, e.state, e.message, e.toAgent || ''].join('|'); }
+function mergedFeed() {
+  const out = [];
+  (data.events || []).forEach(e => {
+    const bot = AGENT_TO_BOT[e.agent] || e.agent;
+    const zone = (BOTS[bot] && BOTS[bot].zone) || 'content';
+    const name = (BOTS[bot] && BOTS[bot].name) || e.agent;
+    out.push({ time: e.time, bot, name, zone, state: e.state, message: e.message, key: evKey(e) });
+  });
+  (hq.feed || []).forEach(e => {
+    const bot = e.bot;
+    const zone = (hq.bots[bot] && hq.bots[bot].zone) || (BOTS[bot] && BOTS[bot].zone) || '';
+    const name = (hq.bots[bot] && hq.bots[bot].name) || (BOTS[bot] && BOTS[bot].name) || bot;
+    out.push({ time: e.time, bot, name, zone, state: e.state, message: e.message, key: evKey(e) });
+  });
+  out.sort((a, b) => tms(b.time) - tms(a.time));
+  return out;
+}
+function renderLog() {
+  const evs = mergedFeed().filter(e => feedFilter === 'all' || e.zone === feedFilter);
+  const el = $('log');
+  if (!evs.length) { el.innerHTML = '<div class="empty">No events yet.</div>'; return; }
+  el.innerHTML = evs.slice(0, 50).map(e => {
+    const col = STATE_COL[e.state] || '#8a97b3';
+    const cls = fresh.has(e.key) ? ' fresh' : '';
+    return `<div class="erow${cls}">
+      <div class="meta"><b>${esc(e.name)}</b><span>${esc(fmtIST(tms(e.time)))} · <span style="color:${col}">${esc(e.state)}</span></span></div>
+      <div class="msg">${esc(e.message || '')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCard() {
+  if (!focused) return;
+  const id = focused;
+  const b = hq.bots[id], meta = BOTS[id];
+  $('cZone').textContent = (ZONES[b.zone] || {}).label || b.zone;
+  $('cName').textContent = b.name;
+  $('cState').textContent = b.state;
+  $('cState').style.color = STATE_COL[b.state] || '';
+  $('cRole').textContent = meta.role;
+  const rows = [
+    ['Task', (b.task && b.task.trim()) ? b.task : '—'],
+    ['Status', b.message || 'No report yet'],
+    ['Updated', b.lastUpdate ? fmtIST(tms(b.lastUpdate)) + ' IST' : '—'],
+  ];
+  if (b.metrics) {
+    Object.keys(b.metrics).forEach(k => {
+      if (k === 'sourceFile') return;
+      const v = b.metrics[k];
+      if (v && typeof v === 'object') return;
+      rows.push([k, String(v)]);
+    });
+  }
+  // If this bot is also a content-mission role, show its mission message
+  const agent = BOT_TO_AGENT[id];
+  if (agent && data.agents[agent] && data.agents[agent].message) {
+    rows.push(['Mission', data.agents[agent].state + ' — ' + data.agents[agent].message]);
+  }
+  const board = boardSummary(id);
+  if (board) rows.push(['Board', board]);
+  $('cKv').innerHTML = rows.map(([k,v]) => `<span>${esc(k)}</span><div>${esc(v)}</div>`).join('');
+  const recent = mergedFeed().filter(e => e.bot === id).slice(0, 5);
+  $('cRecent').innerHTML = recent.length
+    ? recent.map(e => `<div>${esc(fmtIST(tms(e.time)))} · ${esc(e.state)} — ${esc(e.message || '')}</div>`).join('')
+    : '<div class="empty" style="padding:8px 0">No recent events.</div>';
+}
+
+function boardSummary(id) {
+  const B = data.board || {};
+  if (id === 'ceo') return data.mission ? ('Stage: ' + (data.mission.stage || '—') + (B.counts ? ' · handoffs ' + B.counts.handoffs + ' · rejects ' + B.counts.rejects : '')) : 'No mission running';
+  if (id === 'atlas') return (B.sources && B.sources.length) ? B.sources.length + ' sources (' + B.sources.filter(s => s.verified).length + ' verified) · ' + B.sources[0].headline : 'No sources yet';
+  if (id === 'vemisis') return (B.ranking && B.ranking.length) ? '#1 ' + B.ranking[0].story + ' (' + Math.round(B.ranking[0].score) + ')' : 'No ranking yet';
+  if (id === 'forge') { const n = wordCount(B.draft || ''); return n ? 'Draft · ' + n + ' words' : 'No draft yet'; }
+  if (id === 'vickie') return (B.checks && B.checks.length) ? B.checks.filter(c => c.pass).length + '/' + B.checks.length + ' checks pass' : 'No checks yet';
+  return '';
+}
+const ROLE_SHORT = { ceo: 'Chief', atlas: 'Research', vemisis: 'Strategy', forge: 'Writer', vickie: 'Reviewer' };
+function shortName(id) { return (BOTS[id].name || id).split(' · ')[0]; }
+function tagName(id) { return ROLE_SHORT[id] ? ROLE_SHORT[id] + ' · ' + shortName(id) : shortName(id); }
+function buildPeopleRow() {
+  const el = $('people');
+  const core = ['ceo', 'atlas', 'vemisis', 'forge', 'vickie'];
+  const rest = BOT_IDS.filter(id => !core.includes(id));
+  el.innerHTML = '<span class="lbl">Click a person</span>' +
+    core.map(id => `<button class="core" data-bot="${id}">${esc(ROLE_SHORT[id])}</button>`).join('') +
+    '<span class="sep"></span>' +
+    rest.map(id => `<button data-bot="${id}">${esc(shortName(id))}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (focused === b.dataset.bot) { exitFocus(); return; }
+    if (fly) { fly = null; controls.enabled = true; }
+    focused = null; focusBot(b.dataset.bot);
+  }));
+}
+function markPeople() {
+  document.querySelectorAll('#people button').forEach(b => b.classList.toggle('on', b.dataset.bot === focused));
+  Object.keys(TAGS).forEach(id => TAGS[id].classList.toggle('on', id === focused));
+}
+
+/* ---- floating name tags: name + idle / working / waiting / done ---- */
+const TAGS = {};
+function personState(id) {
+  const b = hq.bots[id] || {};
+  const agent = BOT_TO_AGENT[id];
+  const a = agent && data.agents[agent] ? data.agents[agent].state : '';
+  const p = PEOPLE[id];
+  if (p && p._path) return { k: 'working', t: p._job && p._job.rejected ? 'rejected' : 'handoff' };
+  const s = a && a !== 'idle' ? a : b.state;
+  if (s === 'waiting') return { k: 'waiting', t: 'waiting' };
+  if (s === 'done') return { k: 'done', t: 'done' };
+  if (s === 'error') return { k: 'error', t: 'error' };
+  if (s === 'working' || s === 'handoff' || s === 'rejected') return { k: 'working', t: 'working' };
+  return { k: 'idle', t: 'idle' };
+}
+function buildTags() {
+  const host = $('tags');
+  BOT_IDS.forEach(id => {
+    const d = document.createElement('div');
+    d.className = 'tag s-idle';
+    d.innerHTML = '<b></b><i></i>';
+    d.querySelector('b').textContent = tagName(id);
+    d.addEventListener('click', () => { if (fly) { fly = null; controls.enabled = true; } focused = null; focusBot(id); });
+    host.appendChild(d);
+    TAGS[id] = d;
+  });
+}
+const _tv = new THREE.Vector3();
+function updateTags() {
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  BOT_IDS.forEach(id => {
+    const el = TAGS[id], p = PEOPLE[id];
+    if (!el) return;
+    if (!p) { el.style.display = 'none'; return; }
+    // Hide if the person's torso is off-screen so tags don't float over other desks.
+    _tv.copy(p.group.position); _tv.y += 1.05; _tv.project(camera);
+    const dist = camera.position.distanceTo(p.group.position);
+    if (_tv.z > 1 || _tv.z < -1 || _tv.x < -1.05 || _tv.x > 1.05 || _tv.y < -1.2 || _tv.y > 1.2 || dist > 12.2) {
+      el.style.display = 'none'; return;
+    }
+    _tv.copy(p.group.position);
+    _tv.y += p._path ? 2.02 : 1.62;
+    _tv.project(camera);
+    const px = (_tv.x * 0.5 + 0.5) * w, py = (-_tv.y * 0.5 + 0.5) * h;
+    // Don't paint tags under the header, roster, demo dock, or people bar.
+    if (px < 8 || px > w - 380 || py < 78 || py > h - 70) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.style.left = px.toFixed(1) + 'px';
+    el.style.top = py.toFixed(1) + 'px';
+    const sc = clamp(9 / Math.max(dist, 1), 0.62, 1.15);
+    el.style.transform = 'translate(-50%,-100%) scale(' + sc.toFixed(3) + ')';
+    el.style.zIndex = String(1000 - Math.round(dist * 10));
+    const st = personState(id);
+    const cls = 'tag s-' + st.k + (id === focused ? ' on' : '');
+    if (el.className !== cls) el.className = cls;
+    const it = el.querySelector('i');
+    if (it.textContent !== st.t) it.textContent = st.t;
+  });
+}
+
+let draftShown = null;
+function renderApproval() {
+  const waiting = data.agents.chief && data.agents.chief.state === 'waiting';
+  const panel = $('approve');
+  if (!waiting) { panel.classList.remove('show'); return; }
+  panel.classList.add('show');
+  const h2 = panel.querySelector('h2');
+  if (h2) h2.textContent = DEMO.on ? 'Needs you: approve  ·  DEMO' : 'Needs you: approve';
+  const d = data.board.draft || '';
+  if (d !== draftShown) {
+    draftShown = d;
+    const el = $('draft');
+    if (d.trim()) { el.textContent = d; el.classList.remove('none'); }
+    else { el.textContent = 'No draft yet'; el.classList.add('none'); }
+    const n = wordCount(d);
+    $('wc').textContent = n + (n === 1 ? ' word' : ' words');
+  }
+}
+
+function setMsg(t, cls) { const m = $('sendMsg'); m.textContent = t; m.className = cls || ''; }
+let msgTimer = 0;
+async function sendDecision(decision, note) {
+  if (DEMO.on) { demoDecision(decision); return; }
+  const b1 = $('btnApprove'), b2 = $('btnChanges');
+  b1.disabled = b2.disabled = true; setMsg('Sending…', '');
+  try {
+    let r;
+    if (USE_SUPABASE) {
+      r = await fetch(SUPABASE_URL + '/rest/v1/office_approvals', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+          'Prefer': 'return=representation'
+        },
+        body: JSON.stringify({ decision: decision, note: note || '' })
+      });
+    } else {
+      r = await fetch('/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: decision, note: note }) });
+    }
+    if (!r.ok) { let body = ''; try { body = (await r.text()).slice(0, 160); } catch (e) {} throw new Error('HTTP ' + r.status + (body ? ' — ' + body : '')); }
+    setMsg('Sent — waiting for Chief to pick this up', 'ok');
+    clearTimeout(msgTimer); msgTimer = setTimeout(() => { if ($('sendMsg').className === 'ok') setMsg('', ''); }, 6000);
+    if (decision === 'changes') $('note').value = '';
+  } catch (err) { setMsg('Could not send: ' + (err && err.message ? err.message : 'network error'), 'err'); }
+  finally { b1.disabled = b2.disabled = false; }
+}
+$('btnApprove').addEventListener('click', () => sendDecision('approve', ''));
+$('btnChanges').addEventListener('click', () => {
+  const n = $('note').value.trim();
+  if (!n) { setMsg('Add a note describing the changes you want.', 'err'); $('note').focus(); return; }
+  sendDecision('changes', n);
+});
+$('note').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnChanges').click(); e.stopPropagation(); });
+
+(function setupMobilePanels() {
+  const btn = $('sideToggle');
+  const backdrop = $('sideBackdrop');
+  if (!btn) return;
+  const sync = () => {
+    const open = document.body.classList.contains('side-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? 'Close roster' : 'Roster & live feed';
+    if (backdrop) backdrop.hidden = !open;
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.body.classList.toggle('side-open');
+    sync();
+  });
+  if (backdrop) backdrop.addEventListener('click', () => {
+    document.body.classList.remove('side-open');
+    sync();
+  });
+  sync();
+})();
+
+function tickClock() { $('clock').textContent = fmtIST(Date.now()); }
+setInterval(tickClock, 1000); tickClock();
+
+/* =====================================================================
+   DATA INGEST + POLLING
+   Local (localhost / 127.0.0.1): team-status.json + hq-status.json + POST /approve
+   Anywhere else (including file://): Supabase office_status id=1 and office_hq id=1,
+   INSERT into office_approvals. Only the publishable/anon key is here.
+   ===================================================================== */
+const SUPABASE_URL = 'https://tlgudrtkdwzlynubsuiu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsZ3VkcnRrZHd6bHludWJzdWl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0OTA3MTcsImV4cCI6MjExMDA2NjcxN30.9vaZLWgRzScsWcKz4Jzz6VvbkWOVtlVNTm2X3q907-U';
+let USE_SUPABASE = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+async function detectMode() {
+  if (USE_SUPABASE) return;
+  try {
+    const r = await fetch('team-status.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      const t = await r.text();
+      if (t.trim().charAt(0) === '{') return;
+    }
+  } catch (e) { /* fall through */ }
+  USE_SUPABASE = true;
+}
+
+const seenMission = new Set();
+const seenHq = new Set();
+let baselineMission = false, baselineHq = false;
+let lastMissionText = null, lastHqText = null;
+
+function isWalk(e) {
+  return (e.state === 'handoff' || e.state === 'rejected') && e.toAgent &&
+    AGENT_TO_BOT[e.agent] && AGENT_TO_BOT[e.toAgent] && e.agent !== e.toAgent;
+}
+function ingestMission(d) {
+  if (DEMO.on) { // keep live data aside; mark its events seen so nothing replays on exit
+    d.events.forEach(e => seenMission.add(evKey(e))); baselineMission = true;
+    DEMO.liveMission = d; return;
+  }
+  if (!baselineMission) {
+    d.events.forEach(e => seenMission.add(evKey(e)));
+    baselineMission = true;
+  } else {
+    const added = [];
+    d.events.forEach(e => { const k = evKey(e); if (!seenMission.has(k)) { seenMission.add(k); added.push(e); } });
+    added.sort((a, b) => tms(a.time) - tms(b.time));
+    added.forEach(e => {
+      fresh.set(evKey(e), Date.now() + 2500);
+      if (isWalk(e)) enqueueWalk(AGENT_TO_BOT[e.agent], AGENT_TO_BOT[e.toAgent], e.state === 'rejected');
+    });
+  }
+  data = d;
+  afterData();
+}
+function ingestHq(d) {
+  if (DEMO.on) { d.feed.forEach(e => seenHq.add(evKey(e))); baselineHq = true; DEMO.liveHq = d; return; }
+  if (!baselineHq) {
+    d.feed.forEach(e => seenHq.add(evKey(e)));
+    baselineHq = true;
+  } else {
+    d.feed.forEach(e => {
+      const k = evKey(e);
+      if (!seenHq.has(k)) {
+        seenHq.add(k); fresh.set(k, Date.now() + 2500);
+        const to = e.toBot || e.to || (e.toAgent && AGENT_TO_BOT[e.toAgent]) || '';
+        const from = BOTS[e.bot] ? e.bot : AGENT_TO_BOT[e.bot];
+        if ((e.state === 'handoff' || e.state === 'rejected') && from && BOTS[to] && from !== to) enqueueWalk(from, to, e.state === 'rejected');
+      }
+    });
+  }
+  hq = d;
+  afterData();
+}
+function afterData() {
+  renderHeader(); renderRoster(); renderLog(); renderCard(); renderApproval();
+  refreshScreens(false);
+  // drive work pose from real states
+  BOT_IDS.forEach(id => {
+    const p = PEOPLE[id]; if (!p) return;
+    const b = hq.bots[id];
+    const agent = BOT_TO_AGENT[id];
+    const aState = agent && data.agents[agent] ? data.agents[agent].state : '';
+    const working = b.state === 'working' || aState === 'working';
+    p.setWork(working ? 1 : 0);
+  });
+}
+function applyMission(obj) {
+  const text = JSON.stringify(obj);
+  if (text !== lastMissionText) { lastMissionText = text; ingestMission(normalizeMission(obj)); }
+}
+function applyHq(obj) {
+  const text = JSON.stringify(obj);
+  if (text !== lastHqText) { lastHqText = text; ingestHq(normalizeHq(obj)); }
+}
+
+async function fetchJson(url, headers) {
+  const r = await fetch(url, { headers: headers || {}, cache: 'no-store' });
+  if (!r.ok) return null;
+  const t = await r.text();
+  if (!t.trim() || t.trim().charAt(0) !== '{' && t.trim().charAt(0) !== '[') return null;
+  return { text: t, json: JSON.parse(t) };
+}
+
+async function fetchStatusSupabase() {
+  const headers = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+    'Accept': 'application/json',
+    'Cache-Control': 'no-store'
+  };
+  const [ms, hs] = await Promise.all([
+    fetchJson(SUPABASE_URL + '/rest/v1/office_status?id=eq.1&select=data', headers),
+    fetchJson(SUPABASE_URL + '/rest/v1/office_hq?id=eq.1&select=data', headers),
+  ]);
+  if (ms && Array.isArray(ms.json) && ms.json[0] && ms.json[0].data) applyMission(ms.json[0].data);
+  if (hs && Array.isArray(hs.json) && hs.json[0] && hs.json[0].data) applyHq(hs.json[0].data);
+}
+async function poll() {
+  try {
+    if (USE_SUPABASE) {
+      await fetchStatusSupabase();
+    } else {
+      const [ms, hs] = await Promise.all([
+        fetchJson('team-status.json?t=' + Date.now()),
+        fetchJson('hq-status.json?t=' + Date.now()),
+      ]);
+      if (ms && ms.text !== lastMissionText) { lastMissionText = ms.text; ingestMission(normalizeMission(ms.json)); }
+      if (hs && hs.text !== lastHqText) { lastHqText = hs.text; ingestHq(normalizeHq(hs.json)); }
+    }
+  } catch (e) { /* keep last good data */ }
+  setTimeout(poll, 1000);
+}
+function startRealtime() {
+  if (!USE_SUPABASE || typeof supabase === 'undefined' || !supabase.createClient) return;
+  try {
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    client.channel('office_status_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'office_status' }, (payload) => {
+        if (payload.new && payload.new.id === 1 && payload.new.data) applyMission(payload.new.data);
+      })
+      .subscribe();
+    client.channel('office_hq_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'office_hq' }, (payload) => {
+        if (payload.new && payload.new.data) applyHq(payload.new.data);
+      })
+      .subscribe();
+  } catch (e) { /* 1s poll is the fallback */ }
+}
+
+/* =====================================================================
+   DEMO PLAYBACK — local preview only. Replays a SAMPLE mission in this browser tab.
+   Never writes to Supabase / team-status.json, and live data is restored on stop.
+   ===================================================================== */
+const DEMO = { on: false, speed: 1, reject: false, steps: [], i: 0, wait: 0, liveMission: null, liveHq: null, rejects: 0 };
+const SAMPLE_DRAFT = 'DEMO SAMPLE SCRIPT (not real)\n\nHook: AI இன்னைக்கு என்ன பண்ணுச்சு? 60 seconds-ல பாக்கலாம்.\n\n1. Sample story one — placeholder headline.\n2. Sample story two — placeholder headline.\n3. Sample story three — placeholder headline.\n\nCTA: Follow பண்ணுங்க, நாளைக்கு காலை 7 மணிக்கு next update.';
+function demoEv(agent, state, message, toAgent) {
+  data.events.unshift({ time: new Date().toISOString(), agent, state, message: message, toAgent: toAgent || '' });
+}
+function demoSet(agent, state, msg) { data.agents[agent] = { state, message: msg || '' }; }
+function demoHand(from, to, rejected, msg) {
+  demoSet(from, rejected ? 'rejected' : 'handoff', msg);
+  demoEv(from, rejected ? 'rejected' : 'handoff', msg, to);
+  data.board.counts[rejected ? 'rejects' : 'handoffs']++;
+  enqueueWalk(AGENT_TO_BOT[from], AGENT_TO_BOT[to], rejected);
+}
+function demoScript() {
+  const S = [];
+  const step = (wait, fn, walks) => S.push({ wait, fn, walks: !!walks });
+  step(0.6, () => {
+    data.mission = { title: 'DEMO · Today\'s AI news → 60-second Tanglish reel', stage: 'research', stages: ['plan', 'research', 'strategy', 'write', 'review', 'approve'] };
+    demoSet('chief', 'working', 'DEMO: briefing the team'); demoEv('chief', 'working', 'DEMO: mission started');
+  });
+  step(1.2, () => { demoHand('chief', 'research', false, 'DEMO: find today\'s AI stories'); demoSet('chief', 'idle', ''); });
+  step(0.4, () => { demoSet('research', 'working', 'DEMO: collecting sources'); }, true);
+  step(2.0, () => {
+    data.board.sources = [
+      { headline: 'Sample headline A (demo)', site: 'example.com', date: 'demo', verified: true },
+      { headline: 'Sample headline B (demo)', site: 'example.org', date: 'demo', verified: true },
+      { headline: 'Sample headline C (demo)', site: 'example.net', date: 'demo', verified: false } ];
+    demoHand('research', 'strategy', false, 'DEMO: research note ready'); data.mission.stage = 'strategy';
+  });
+  step(0.4, () => { demoSet('research', 'done', 'DEMO: sources handed over'); demoSet('strategy', 'working', 'DEMO: ranking stories'); }, true);
+  step(2.0, () => {
+    data.board.ranking = [{ story: 'Sample story A (demo)', score: 88 }, { story: 'Sample story B (demo)', score: 71 }, { story: 'Sample story C (demo)', score: 54 }];
+    demoHand('strategy', 'writer', false, 'DEMO: brief ready'); data.mission.stage = 'write';
+  });
+  step(0.4, () => { demoSet('strategy', 'done', 'DEMO: brief handed over'); demoSet('writer', 'working', 'DEMO: writing script'); }, true);
+  step(2.0, () => { data.board.draft = SAMPLE_DRAFT; demoHand('writer', 'reviewer', false, 'DEMO: draft v1 ready'); data.mission.stage = 'review'; });
+  step(0.4, () => { demoSet('writer', 'idle', 'DEMO: waiting for review'); demoSet('reviewer', 'working', 'DEMO: checking draft'); }, true);
+  if (DEMO.reject) {
+    step(1.8, () => {
+      data.board.checks = [{ rule: 'Under 60 seconds (demo)', pass: true }, { rule: 'Every claim has a source (demo)', pass: false }, { rule: 'Tanglish tone (demo)', pass: true }];
+      demoHand('reviewer', 'writer', true, 'DEMO: REJECT — one claim has no source');
+    });
+    step(0.4, () => { demoSet('reviewer', 'idle', 'DEMO: waiting for fix'); demoSet('writer', 'working', 'DEMO: fixing draft v2'); }, true);
+    step(1.8, () => { data.board.draft = SAMPLE_DRAFT.replace('Sample story two', 'Sample story two (source added)'); demoHand('writer', 'reviewer', false, 'DEMO: draft v2 ready'); });
+    step(0.4, () => { demoSet('writer', 'done', 'DEMO: v2 handed over'); demoSet('reviewer', 'working', 'DEMO: re-checking'); }, true);
+  }
+  step(1.6, () => {
+    data.board.checks = [{ rule: 'Under 60 seconds (demo)', pass: true }, { rule: 'Every claim has a source (demo)', pass: true }, { rule: 'Tanglish tone (demo)', pass: true }];
+    demoHand('reviewer', 'chief', false, 'DEMO: checks pass, to Chief'); data.mission.stage = 'approve';
+  });
+  step(0.4, () => {
+    demoSet('reviewer', 'done', 'DEMO: approved by review'); demoSet('writer', 'done', '');
+    demoSet('chief', 'waiting', 'DEMO: needs your approval'); demoEv('chief', 'waiting', 'DEMO: final script needs your approval');
+  }, true);
+  return S;
+}
+function demoStart() {
+  DEMO.liveMission = data; DEMO.liveHq = hq;
+  DEMO.on = true;
+  document.body.classList.add('demo');
+  jobQueue.length = 0;
+  data = normalizeMission({});
+  data.board.counts = { handoffs: 0, rejects: 0, runtime: 0 };
+  hq = JSON.parse(JSON.stringify(DEMO.liveHq));
+  ['ceo', 'atlas', 'vemisis', 'forge', 'vickie'].forEach(id => { hq.bots[id].state = 'sleeping'; hq.bots[id].task = 'DEMO preview'; hq.bots[id].message = 'DEMO preview — sample data'; hq.bots[id].metrics = {}; });
+  DEMO.steps = demoScript(); DEMO.i = 0; DEMO.wait = 0;
+  $('dPlay').textContent = 'Stop demo (back to live)'; $('dPlay').classList.add('stop');
+  draftShown = null; setMsg('', '');
+  demoRender();
+}
+function demoStop() {
+  DEMO.on = false;
+  document.body.classList.remove('demo');
+  jobQueue.length = 0;
+  data = DEMO.liveMission || normalizeMission({});
+  hq = DEMO.liveHq || hq;
+  DEMO.steps = [];
+  $('dPlay').textContent = 'Demo playback'; $('dPlay').classList.remove('stop');
+  draftShown = null; setMsg('', '');
+  demoRender();
+}
+function demoRender() {
+  renderHeader(); renderRoster(); renderLog(); renderCard(); renderApproval();
+  refreshScreens(true);
+}
+function demoTick(dt) {
+  if (!DEMO.on || DEMO.i >= DEMO.steps.length) return;
+  const st = DEMO.steps[DEMO.i];
+  if (st.walks && (activeJobs > 0 || jobQueue.length)) return;
+  DEMO.wait += dt * DEMO.speed;
+  if (DEMO.wait < st.wait) return;
+  DEMO.wait = 0; DEMO.i++;
+  st.fn();
+  demoRender();
+}
+function demoDecision(decision) {
+  demoSet('chief', 'done', decision === 'approve' ? 'DEMO: approved' : 'DEMO: changes requested');
+  demoEv('chief', 'done', decision === 'approve' ? 'DEMO: you approved (nothing sent)' : 'DEMO: changes requested (nothing sent)');
+  demoRender();
+  setMsg('Demo only — nothing was sent to Supabase.', 'ok');
+}
+$('dPlay').addEventListener('click', () => { DEMO.on ? demoStop() : demoStart(); });
+$('dSpeed').addEventListener('click', () => { DEMO.speed = DEMO.speed >= 3 ? 1 : DEMO.speed + 1; $('dSpeed').textContent = 'Speed ' + DEMO.speed + 'x'; });
+$('dRej').addEventListener('click', () => { DEMO.reject = !DEMO.reject; $('dRej').classList.toggle('on', DEMO.reject); $('dRej').textContent = 'Reviewer reject: ' + (DEMO.reject ? 'ON' : 'OFF'); });
+
+/* =====================================================================
+   MAIN LOOP + INTRO + BOOT
+   ===================================================================== */
+const clock = new THREE.Clock();
+let lastPaint = 0;
+let intro = { el: 0, dur: 4.5, done: false };
+camera.position.copy(INTRO_POS);
+controls.target.copy(INTRO_TGT);
+
+function animate() {
+  if (window.__STOPPED) return;
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  if (!intro.done) {
+    intro.el += dt;
+    const k = clamp(intro.el / intro.dur, 0, 1);
+    const e = smooth(k);
+    camera.position.lerpVectors(INTRO_POS, DEF_POS, e);
+    controls.target.lerpVectors(INTRO_TGT, DEF_TGT, e);
+    camera.lookAt(controls.target);
+    if (k >= 1) { intro.done = true; controls.enabled = !fly; controls.update(); }
+  } else if (fly) {
+    fly.el += dt;
+    const k = clamp(fly.el / fly.dur, 0, 1), e = smooth(k);
+    camera.position.lerpVectors(fly.p0, fly.p1, e);
+    controls.target.lerpVectors(fly.t0, fly.t1, e);
+    camera.lookAt(controls.target);
+    if (k >= 1) { const f = fly; fly = null; controls.enabled = true; if (f.done) f.done(); controls.update(); }
+  } else {
+    controls.update();
+  }
+
+  waterfallUniforms.uTime.value = t;
+  // mist drift
+  const mp = mist.geometry.attributes.position.array;
+  for (let i = 0; i < MIST_N; i++) {
+    mp[i*3]   += mistVel[i].x * dt;
+    mp[i*3+1] += mistVel[i].y * dt;
+    if (mp[i*3+1] > 11) { mp[i*3+1] = 0.2; mp[i*3] = (Math.random()-0.5)*22; }
+  }
+  mist.geometry.attributes.position.needsUpdate = true;
+
+  emblem.rotation.y = Math.sin(t * 0.25) * 0.35;
+  emblem.position.y = PLATFORM_Y + 4.6 + Math.sin(t * 0.7) * 0.08;
+
+  HOLOS.forEach(H => {
+    if (H.kind === 'holo') {
+      H.mesh.position.y = PLATFORM_Y + 3.4 + Math.sin(t * 0.8 + H.t0) * 0.08;
+      H.mesh.material.opacity = 0.8 + Math.sin(t * 7 + H.t0) * 0.04;
+    } else if (H.kind === 'plaque') {
+      H.mesh.lookAt(camera.position);
+    }
+  });
+
+  demoTick(dt);
+  updateWalks(dt);
+  BOT_IDS.forEach(id => { const p = PEOPLE[id]; if (p) p.update(dt, t); });
+  updateTags();
+
+  // blink server LEDs already static; occasional tick
+  const now = Date.now();
+  if (now - lastPaint > 400) {
+    lastPaint = now;
+    paintTV();
+    if (fresh.size) {
+      fresh.forEach((v, k) => { if (v < now) fresh.delete(k); });
+      renderLog();
+    }
+  }
+  if (composer.enabled !== false) composer.render();
+  else renderer.render(scene, camera);
+  // After a few frames, if this box is on software GL, drop bloom+second bounce to keep it interactive.
+  if (!animate._q && t > 0.4) {
+    animate._q = true;
+    let rendererInfo = '';
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) rendererInfo = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+    } catch (e) {}
+    const soft = /swiftshader|llvmpipe|software/i.test(rendererInfo) || (dt > 0.08);
+    (window.__ERR=window.__ERR||[]).push('GL: '+rendererInfo+' dt='+dt.toFixed(3)+' soft='+soft);
+    if (soft) {
+      bloom.strength = 0.12;
+      // keep a single reflector (platform); the pool already used 512
+    }
+  }
+}
+
+renderFilters();
+buildTags(); buildPeopleRow();
+renderHeader(); renderRoster(); renderLog(); renderApproval();
+refreshScreens(true);
+
+(async function boot() {
+  const staffP = spawnStaff().catch(err => {
+    console.warn('staff load failed, using fallback', err);
+    BOT_IDS.forEach(id => { if (!PEOPLE[id]) placePerson(id, createProceduralPerson(id)); });
+  });
+  // Hide loader after models OR 12s, and after first paint
+  const hide = () => { const l = $('loader'); l.classList.add('hide'); setTimeout(() => l.remove(), 900); };
+  const timeout = new Promise(r => setTimeout(r, 20000));
+  await Promise.race([staffP, timeout]);
+  // If timeout fired first, ensure fallbacks exist
+  BOT_IDS.forEach(id => { if (!PEOPLE[id]) placePerson(id, createProceduralPerson(id)); });
+  hide();
+})();
+
+detectMode().then(() => { startRealtime(); poll(); });
+animate();
+window.__HQ = { camera, controls, focusBot, exitFocus, BOT_IDS, PEOPLE, STATIONS, intro, DEF_POS, DEF_TGT, INTRO_POS, PLATFORM_Y, data: () => data, hq: () => hq, refreshScreens, THREE, SOFT_GL,
+  stop() { window.__STOPPED = true; },
+  DEMO, demoStart, demoStop, updateTags, jobQueue, enqueueWalk, updateWalks, activeJobs: () => activeJobs,
+  sitInfo() {
+    return BOT_IDS.map(id => { const p = PEOPLE[id]; if (!p) return { id, missing: true };
+      const a = p.actions || {}; return { id, kind: p.kind, url: p.kind === 'staff' ? staffUrl(id) : '', sitClip: a.sit ? a.sit.getClip().name : null,
+        sitWeight: a.sit ? +a.sit.weight.toFixed(2) : 0, sitEnabled: a.sit ? a.sit.isRunning() : false, walkWeight: a.walk ? +a.walk.weight.toFixed(2) : 0, away: !!p._path }; });
+  },
+  frame() {
+    window.__STOPPED = true;
+    BOT_IDS.forEach(id => { const p = PEOPLE[id]; if (p && p.update) p.update(0.05, 1.2); });
+    updateTags();
+    if (composer.enabled !== false) composer.render();
+    else renderer.render(scene, camera);
+  },
+  snapToBot(id) {
+    window.__STOPPED = true;
+    focused = id;
+    const st = STATIONS[id];
+    if (!st) return;
+    const cam = new THREE.Vector3(2.15, 1.7, 3.6);
+    const tgt = new THREE.Vector3(0.1, 1.3, 0.15);
+    st.updateMatrixWorld(true);
+    st.localToWorld(cam); st.localToWorld(tgt);
+    camera.position.copy(cam);
+    controls.target.copy(tgt);
+    camera.lookAt(tgt);
+    $('card').classList.add('show');
+    renderCard();
+    document.querySelectorAll('.trow').forEach(el => el.classList.toggle('on', el.dataset.bot === id));
+    this.frame();
+  },
+  staffInfo() {
+    return BOT_IDS.map(id => {
+      const p = PEOPLE[id]; if (!p) return { id, missing: true };
+      const b = new THREE.Box3().setFromObject(p.group);
+      const s = new THREE.Vector3(); b.getSize(s);
+      return { id, kind: p.kind, pos: p.group.position.toArray().map(n=>+n.toFixed(2)), size: s.toArray().map(n=>+n.toFixed(2)), miny: +b.min.y.toFixed(2) };
+    });
+  },
+  snapTo(pos, tgt) {
+    window.__STOPPED = true;
+    camera.position.set(pos.x, pos.y, pos.z);
+    controls.target.set(tgt.x, tgt.y, tgt.z);
+    camera.lookAt(controls.target);
+    $('card').classList.remove('show');
+    this.frame();
+  },
+  advance(seconds) {
+    const dt = 1/30;
+    for (let t = 0; t < seconds; t += dt) {
+      demoTick(dt);
+      updateWalks(dt);
+      BOT_IDS.forEach(id => { const p = PEOPLE[id]; if (p) p.update(dt, t + 1.2); });
+    }
+    updateTags();
+    if (composer.enabled !== false) composer.render();
+    else renderer.render(scene, camera);
+  },
+  showNeedsYou(draft) {
+    data.agents.chief.state = 'waiting';
+    data.agents.chief.message = 'Script ready for your approval';
+    data.board.draft = draft || (data.board.draft && data.board.draft.trim()) || 'Sample script for the approval card screenshot.\n\nHook: AI news today in 60 seconds.\n\nThis is preview text so the Needs you card can be verified.';
+    data.mission = data.mission || { title: 'Today\'s AI news → 60-second reel', stage: 'approve', stages: ['plan','research','strategy','write','review','approve'] };
+    data.mission.stage = 'approve';
+    draftShown = null;
+    renderHeader(); renderRoster(); renderApproval(); refreshScreens(true);
+    this.frame();
+  }
+};
+</script>
+</body>
+</html>
