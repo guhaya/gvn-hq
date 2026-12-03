@@ -9,220 +9,306 @@
 <link rel="preconnect" href="https://tlgudrtkdwzlynubsuiu.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>GVN HQ · Command Centre</title>
-<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 96'%3E%3Cpath d='M40 4 72 16v32c0 22-16 38-32 44C24 86 8 70 8 48V16z' fill='%2308090c' stroke='%23c9a45c' stroke-width='5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;650&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* ===== design tokens ===== */
   :root{
-    --bg:#07080c; --text:#e8eef7; --muted:#8b96ad;
-    --line:rgba(255,255,255,.09); --glass:rgba(8,12,22,.72); --glass2:rgba(12,18,32,.58);
-    --amber:#f0b429; --amber2:#ffd56a; --blue:#4db8ff; --blue2:#7ad0ff;
-    --green:#34d399; --red:#ff6b6b; --teal:#2dd4bf; --purple:#c084fc; --rose:#fb7185;
-    --idle:#8a97b3;
+    --bg:#08090c;
+    --surface:rgba(15,17,21,.82); --surface-solid:#0f1115;
+    --fill-1:rgba(255,255,255,.035); --fill-2:rgba(255,255,255,.065);
+    --line:rgba(255,255,255,.075); --line-2:rgba(255,255,255,.14);
+    --text:#eceef2; --text-2:#a6abb6; --text-3:#6f7581;
+    --gold:#c9a45c; --gold-hi:#e0c488; --gold-fill:rgba(201,164,92,.12); --gold-line:rgba(201,164,92,.40);
+    --st-working:#4cc38a; --st-done:#6fa8dc; --st-handoff:#7aa7e0; --st-idle:#8d95a3; --st-sleeping:#646c7a;
+    --st-waiting:#e0a94a; --st-error:#e5675f; --st-rejected:#e5675f;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+    --shadow:0 0 0 1px rgba(255,255,255,.02) inset, 0 16px 40px rgba(0,0,0,.5);
+    --ease:cubic-bezier(.2,.7,.2,1);
+    --side-w:384px; --nav-h:56px;
+    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+    --font:"IBM Plex Sans",system-ui,-apple-system,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --serif:Cinzel,serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden;
-    font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;
-    -webkit-text-size-adjust:100%;touch-action:none}
+    font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;touch-action:none}
+  button{font-family:inherit;color:inherit}
   #stage{position:fixed;inset:0;z-index:0;touch-action:none}
   #stage canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;-webkit-tap-highlight-color:transparent}
   #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
-  .panel{pointer-events:auto;touch-action:manipulation;background:var(--glass);border:1px solid var(--line);
-    backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
-    box-shadow:0 12px 48px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03);border-radius:14px}
+  .panel{pointer-events:auto;touch-action:manipulation;background:var(--surface);border:1px solid var(--line);
+    backdrop-filter:blur(22px) saturate(120%);-webkit-backdrop-filter:blur(22px) saturate(120%);
+    box-shadow:var(--shadow);border-radius:var(--r-lg)}
+  .noscroll{scrollbar-width:none;-ms-overflow-style:none}
+  .noscroll::-webkit-scrollbar{display:none}
+  .thinscroll{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+  button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+
+  /* state colour scope: any element with .s-<state> gets --c */
+  .s-working{--c:var(--st-working)} .s-done{--c:var(--st-done)} .s-idle{--c:var(--st-idle)} .s-sleeping{--c:var(--st-sleeping)}
+  .s-waiting{--c:var(--st-waiting)} .s-error{--c:var(--st-error)} .s-handoff{--c:var(--st-handoff)} .s-rejected{--c:var(--st-rejected)}
+  .spill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 10px 0 8px;border-radius:var(--r-pill);flex:none;
+    font:600 10.5px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--c,var(--st-idle));
+    background:color-mix(in srgb,var(--c,#8d95a3) 12%,transparent);border:1px solid color-mix(in srgb,var(--c,#8d95a3) 26%,transparent)}
+  .sdot{position:relative;width:6px;height:6px;border-radius:50%;background:var(--c,var(--st-idle));flex:none}
+  .live .sdot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--c);opacity:0;animation:ring 2s var(--ease) infinite}
+  @keyframes ring{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.5);opacity:0}}
 
   /* ===== loader ===== */
   #loader{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:radial-gradient(ellipse at 50% 40%, #12161f 0%, #05060a 70%);transition:opacity .8s ease}
+    background:radial-gradient(ellipse at 50% 42%, #14161b 0%, #07080b 72%);transition:opacity .8s ease}
   #loader.hide{opacity:0;pointer-events:none}
-  #loader .shield{width:86px;height:100px;margin-bottom:22px;filter:drop-shadow(0 0 18px rgba(240,180,41,.45))}
-  #loader h1{font-family:Cinzel,serif;font-weight:800;letter-spacing:.22em;font-size:22px;margin:0 0 8px;color:var(--amber2)}
-  #loader p{color:var(--muted);letter-spacing:.18em;text-transform:uppercase;font-size:11px;margin:0}
-  #loader .bar{width:220px;height:2px;background:#1c2230;margin-top:22px;border-radius:2px;overflow:hidden}
-  #loader .bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,transparent,var(--amber),transparent);animation:load 1.6s ease-in-out infinite}
+  #loader .shield{width:64px;height:76px;margin-bottom:var(--s5)}
+  #loader h1{font-family:var(--serif);font-weight:700;letter-spacing:.28em;font-size:18px;margin:0 0 var(--s2);color:var(--gold-hi);padding-left:.28em}
+  #loader p{color:var(--text-3);letter-spacing:.2em;text-transform:uppercase;font-size:10.5px;margin:0}
+  #loader .bar{width:160px;height:1px;background:var(--line-2);margin-top:var(--s5);overflow:hidden}
+  #loader .bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:load 1.6s ease-in-out infinite}
   @keyframes load{0%{transform:translateX(-120%)}100%{transform:translateX(420%)}}
 
-  /* ===== header ===== */
-  #top{position:absolute;left:16px;right:16px;top:12px;height:60px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 18px}
-  .brand{display:flex;align-items:center;gap:12px}
-  .brand svg{width:32px;height:36px;filter:drop-shadow(0 0 8px rgba(240,180,41,.55))}
-  .wm{font-family:Cinzel,serif;font-weight:800;font-size:20px;letter-spacing:.14em;line-height:1}
-  .wm b{color:var(--amber);font-weight:800}
-  .sub{font-size:10px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-top:3px}
-  .pill{display:flex;align-items:center;gap:9px;padding:8px 20px;border-radius:999px;font-weight:600;font-size:14px;
-    border:1px solid transparent;letter-spacing:.04em;transition:background .4s,color .4s,border-color .4s}
-  .pill i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
-  .pill.working{color:#6ee7b7;background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4)}
-  .pill.sleeping{color:#9db4e6;background:rgba(120,150,210,.12);border-color:rgba(120,150,210,.32)}
-  .pill.needs{color:#fcd34d;background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55);animation:pulse 1.8s ease-in-out infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.38)}50%{box-shadow:0 0 0 9px rgba(251,191,36,0)}}
-  .hright{display:flex;justify-content:flex-end;align-items:center;gap:22px;min-width:0}
-  .mission{text-align:right;min-width:0}
-  #mTitle{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
-  #mStage{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;margin-top:2px}
-  .clock{font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
-  .clock em{font-style:normal;font-size:10px;color:var(--muted);letter-spacing:.16em;margin-left:6px;font-family:"IBM Plex Sans",sans-serif}
+  /* ===== top bar ===== */
+  #top{position:absolute;left:var(--s4);right:var(--s4);top:var(--s4);height:56px;display:flex;align-items:center;gap:var(--s4);padding:0 var(--s4)}
+  .brand{display:flex;align-items:center;gap:var(--s3);flex:none}
+  .brand svg{width:24px;height:28px;display:block}
+  .wm{font-family:var(--serif);font-weight:700;font-size:16px;letter-spacing:.2em;line-height:1}
+  .wm b{color:var(--gold);font-weight:700}
+  .sub{font-size:9.5px;color:var(--text-3);letter-spacing:.22em;text-transform:uppercase;margin-top:5px;line-height:1}
+  .vsep{width:1px;height:24px;background:var(--line);flex:none}
+  #pill{display:inline-flex;align-items:center;gap:var(--s2);height:32px;padding:0 14px 0 12px;border-radius:var(--r-pill);flex:none;
+    font:600 12.5px/1 var(--font);letter-spacing:.02em;color:var(--c);
+    background:color-mix(in srgb,var(--c) 11%,transparent);border:1px solid color-mix(in srgb,var(--c) 28%,transparent);transition:color .4s,background .4s,border-color .4s}
+  #pill.needs{--c:var(--st-waiting)} #pill.working{--c:var(--st-working)} #pill.sleeping{--c:var(--st-idle)}
+  #pill .sdot{width:7px;height:7px}
+  .mission{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  #mTitle{font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+  #mStage{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mission.stale #mTitle{color:var(--text-2)}
+  .clock{text-align:right;flex:none;line-height:1}
+  #clock{font:500 18px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  #clock i{font-style:normal;display:inline-block;transition:opacity .25s}
+  .clock em{font:500 9.5px var(--font);font-style:normal;color:var(--text-3);letter-spacing:.16em;margin-left:6px}
+  #date{font-size:10.5px;color:var(--text-3);margin-top:5px;letter-spacing:.04em}
+  #demoBtn{pointer-events:auto;flex:none;height:32px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:transparent;
+    color:var(--text-3);font:500 11.5px var(--font);letter-spacing:.06em;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+  #demoBtn:hover,#demoBtn[aria-expanded=true]{color:var(--text);border-color:var(--line-2);background:var(--fill-1)}
+  body.demo #demoBtn{color:var(--st-waiting);border-color:color-mix(in srgb,var(--st-waiting) 45%,transparent)}
 
-  /* ===== side panel ===== */
-  #side{position:absolute;right:16px;top:84px;bottom:16px;width:352px;overflow:hidden;display:flex;flex-direction:column;padding:14px 14px 16px}
-  #side h2{margin:0 0 8px;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
-  #roster{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;max-height:38%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3348 transparent}
-  .trow{display:grid;grid-template-columns:10px 1fr auto;gap:2px 9px;align-items:center;padding:6px 9px;border-radius:9px;
-    background:var(--glass2);border:1px solid transparent;cursor:pointer;transition:border-color .2s,background .2s}
-  .trow:hover,.trow.on{border-color:rgba(77,184,255,.35);background:rgba(40,56,90,.55)}
-  .dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor;background:currentColor}
-  .trow .who{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .trow .who small{font-weight:500;color:var(--muted);margin-left:6px;font-size:10.5px}
-  .trow .st{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .trow .task{grid-column:2 / -1;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .filters{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
-  .filters button{pointer-events:auto;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 10.5px "IBM Plex Sans",sans-serif;
-    letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;cursor:pointer}
-  .filters button.on,.filters button:hover{color:var(--amber2);border-color:rgba(240,180,41,.45);background:rgba(240,180,41,.08)}
-  #log{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3348 transparent;display:flex;flex-direction:column;gap:6px}
-  .erow{padding:7px 9px;border-radius:9px;background:rgba(12,18,32,.45);border:1px solid transparent;font-size:12px}
-  .erow.fresh{border-color:rgba(77,184,255,.4);background:rgba(40,70,120,.28)}
-  .erow .meta{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);margin-bottom:3px}
-  .erow .meta b{color:var(--text);font-weight:600}
-  .erow .msg{color:#d0d7e6;line-height:1.4;word-break:break-word}
-  .empty{color:#66728f;font-size:13px;padding:16px 4px;text-align:center}
+  /* ===== side panel (tabs + roster / feed / mission) ===== */
+  #sideWrap{position:absolute;right:var(--s4);top:88px;bottom:var(--s4);width:var(--side-w);display:flex;flex-direction:column;overflow:hidden}
+  #tabs{display:flex;gap:var(--s1);padding:var(--s2);border-bottom:1px solid var(--line);flex:none}
+  #tabs button{pointer-events:auto;flex:1;height:36px;display:flex;align-items:center;justify-content:center;gap:var(--s2);border:0;border-radius:var(--r-sm);
+    background:transparent;color:var(--text-2);font:500 13px var(--font);cursor:pointer;transition:background .2s,color .2s}
+  #tabs button:hover{color:var(--text);background:var(--fill-1)}
+  #tabs button[aria-selected=true]{color:var(--text);background:var(--fill-2)}
+  #tabs .n{font:500 10.5px var(--mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+  #sheet{flex:1;min-height:0;display:flex;flex-direction:column}
+  .pane{display:none;flex:1;min-height:0;flex-direction:column}
+  #sheet[data-tab=roster] #paneRoster,#sheet[data-tab=feed] #paneFeed,#sheet[data-tab=mission] #paneMission{display:flex}
+  .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s2) var(--s2) var(--s4);touch-action:pan-y}
+  .strip{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4) var(--s1);font-size:11.5px;color:var(--text-3);flex:none}
+  .strip b{color:var(--text-2);font-weight:500;font-variant-numeric:tabular-nums}
+  .strip .src{white-space:nowrap}
+  .group-h{font:600 10px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);padding:var(--s3) var(--s2) var(--s2);display:flex;justify-content:space-between}
 
-  /* ===== holo card + approve ===== */
-  #card{position:absolute;left:16px;bottom:110px;width:380px;padding:16px 18px 18px;display:none;
-    border-color:rgba(77,184,255,.38);box-shadow:0 0 40px rgba(77,184,255,.12),0 16px 48px rgba(0,0,0,.5),inset 0 0 40px rgba(77,184,255,.04)}
-  #card.show{display:block;animation:holo .35s ease}
-  @keyframes holo{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  #card .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
-  #card h3{margin:0;font-family:Cinzel,serif;font-size:18px;letter-spacing:.06em}
-  #card .zone{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
-  #card .role{font-size:12px;color:var(--muted);margin-bottom:8px}
-  #card .kv{display:grid;grid-template-columns:76px 1fr;gap:4px 8px;font-size:12.5px;margin:8px 0}
-  #card .kv span{color:var(--muted)}
-  #card .recent{margin-top:10px;font-size:12px}
-  #card .recent div{padding:5px 0;border-top:1px solid var(--line);color:#c5cde0}
-  #card button.back{margin-top:12px;background:transparent;border:1px solid var(--line);color:var(--text);
-    font:500 12px "IBM Plex Sans",sans-serif;padding:6px 12px;border-radius:8px;cursor:pointer}
-  #card button.back:hover{border-color:var(--blue)}
+  /* roster cards */
+  .trow{display:grid;grid-template-columns:36px 1fr;gap:2px var(--s3);padding:var(--s3);margin-bottom:var(--s1);border-radius:var(--r-md);min-height:44px;
+    background:var(--fill-1);border:1px solid transparent;cursor:pointer;
+    transition:transform .22s var(--ease),background .2s,border-color .2s,opacity .2s}
+  .trow:hover{background:var(--fill-2);border-color:var(--line-2);transform:translateY(-1px)}
+  .trow:active{transform:none}
+  .trow.on{border-color:var(--gold-line);background:var(--gold-fill)}
+  .trow .av{grid-row:1 / span 4;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--font);letter-spacing:.04em;
+    color:var(--zc);background:color-mix(in srgb,var(--zc) 13%,transparent);border:1px solid color-mix(in srgb,var(--zc) 30%,transparent)}
+  .trow .hd{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);min-width:0}
+  .trow .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trow .task{font-size:13px;line-height:1.4;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+  .trow .msg{font-size:12px;line-height:1.4;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .trow .meta{display:flex;align-items:center;gap:var(--s2);font-size:11.5px;color:var(--text-3);margin-top:var(--s1)}
+  .trow .meta .zn{display:inline-flex;align-items:center;gap:6px}
+  .trow .meta .zn::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--zc);opacity:.85}
+  .trow .meta .age{margin-left:auto;font-variant-numeric:tabular-nums;cursor:default}
+  .trow .meta .stl{font:600 9.5px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);border:1px solid var(--line);border-radius:4px;padding:2px 5px}
+  .trow.stale{opacity:.5}
+  .trow.stale .av{filter:saturate(.25)}
+  .trow.stale .spill{--c:var(--st-sleeping)}
+  .trow.stale:hover,.trow.stale.on{opacity:.85}
 
-  #approve{position:absolute;left:16px;top:84px;width:420px;max-height:calc(100% - 200px);overflow-y:auto;padding:16px 18px 18px;display:none;
-    border-color:rgba(251,191,36,.4);box-shadow:0 0 40px rgba(251,191,36,.12),0 16px 48px rgba(0,0,0,.5)}
-  #approve.show{display:block}
-  #approve h2{margin:0 0 6px;font-family:Cinzel,serif;font-size:16px;letter-spacing:.1em;color:var(--amber2)}
-  #approve .wc{font-size:11px;color:var(--muted);margin-bottom:10px}
-  #draft{white-space:pre-wrap;font-size:13px;line-height:1.5;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:280px;overflow-y:auto}
-  #draft.none{color:var(--muted);font-style:italic}
-  .arow{display:flex;gap:8px;margin-top:12px}
-  #approve button,#approve input{font:500 13px "IBM Plex Sans",sans-serif}
-  #approve button{pointer-events:auto;border:0;border-radius:9px;padding:9px 16px;cursor:pointer}
-  #approve button.primary{background:linear-gradient(180deg,#f0b429,#d49a14);color:#1a1204;font-weight:650}
-  #approve button.warn{background:rgba(255,107,107,.15);color:#ffc0c0;border:1px solid rgba(255,107,107,.4)}
-  #approve input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px 12px;outline:none}
-  #approve input:focus{border-color:rgba(240,180,41,.5)}
-  #sendMsg{font-size:12px;margin-top:8px;color:var(--muted);min-height:16px}
-  #sendMsg.ok{color:var(--green)} #sendMsg.err{color:var(--red)}
+  /* feed */
+  .filters{display:flex;gap:6px;padding:var(--s2) var(--s4);overflow-x:auto;flex:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 20px),transparent)}
+  .filters button{pointer-events:auto;flex:none;height:28px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:transparent;color:var(--text-3);
+    font:500 11.5px var(--font);cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+  .filters button:hover{color:var(--text);border-color:var(--line-2)}
+  .filters button.on{color:var(--gold-hi);border-color:var(--gold-line);background:var(--gold-fill)}
+  .day{position:sticky;top:calc(var(--s2) * -1);z-index:2;margin:0 calc(var(--s2) * -1);padding:var(--s3) var(--s4) var(--s2);font:600 10px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);
+    background:linear-gradient(var(--surface-solid) 65%,transparent)}
+  .erow{display:grid;grid-template-columns:6px 1fr;column-gap:var(--s3);padding:var(--s3) var(--s2);border-bottom:1px solid var(--line);transition:background 1.2s}
+  .erow:last-child{border-bottom:0}
+  .erow .sdot{margin-top:6px}
+  .erow .top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);min-width:0}
+  .erow .who{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .erow .who span{font:600 10px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--c);margin-left:var(--s2)}
+  .erow time{font:500 11px var(--mono);color:var(--text-3);flex:none;cursor:default;font-variant-numeric:tabular-nums}
+  .erow .msg{font-size:13px;line-height:1.5;color:var(--text-2);margin-top:2px;word-break:break-word}
+  .erow.fresh{background:var(--gold-fill)}
+  .erow.enter{animation:slideIn .5s var(--ease) both;animation-delay:var(--d,0s)}
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .empty{color:var(--text-3);font-size:13px;padding:var(--s5) var(--s4);text-align:center}
+
+  /* mission pane */
+  .m-chip{display:inline-flex;align-items:center;gap:var(--s2);height:24px;padding:0 10px;border-radius:var(--r-pill);font:600 10.5px var(--font);letter-spacing:.08em;text-transform:uppercase;
+    color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border:1px solid color-mix(in srgb,var(--c) 26%,transparent)}
+  .m-title{font-size:17px;font-weight:600;line-height:1.35;margin:var(--s3) 0 var(--s1);letter-spacing:-.005em}
+  .m-note{font-size:12.5px;line-height:1.5;color:var(--text-2);margin:0 0 var(--s4)}
+  .steps{display:flex;flex-direction:column;margin:var(--s4) 0}
+  .step{display:flex;align-items:center;gap:var(--s3);height:32px;font-size:13px;color:var(--text-3);position:relative;text-transform:capitalize}
+  .step::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--text-3);flex:none;margin:0 1px}
+  .step:not(:last-child)::after{content:"";position:absolute;left:5px;top:24px;width:1px;height:16px;background:var(--line-2)}
+  .step.past{color:var(--text-2)} .step.past::before{background:var(--text-3);border-color:var(--text-3)}
+  .step.cur{color:var(--text);font-weight:600} .step.cur::before{background:var(--gold);border-color:var(--gold)}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+  .fact{padding:var(--s3);border-radius:var(--r-md);background:var(--fill-1)}
+  .fact > span{display:block;font:600 9.5px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+  .fact b{display:block;font:500 17px var(--mono);margin-top:var(--s2);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .fact.wide{grid-column:1 / -1} .fact.wide b{font:500 13px var(--font);letter-spacing:0;line-height:1.45}
+  .fact small{display:block;font-size:11.5px;color:var(--text-3);margin-top:2px}
+  .agents{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s4)}
+
+  /* ===== focus card + approve ===== */
+  #card{position:absolute;z-index:6;left:var(--s4);bottom:84px;width:376px;max-height:calc(100dvh - 200px);overflow-y:auto;padding:var(--s4) var(--s4) var(--s3);display:none}
+  #card.show{display:block;animation:rise .35s var(--ease)}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  #card .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s3);margin-bottom:var(--s1)}
+  #card h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  #card .zone{font:600 10px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--zc,var(--gold));margin-bottom:var(--s1)}
+  #card .role{font-size:12.5px;color:var(--text-2);margin-bottom:var(--s3)}
+  #card .kv{display:grid;grid-template-columns:72px 1fr;gap:var(--s2) var(--s3);font-size:13px;margin:var(--s3) 0;padding-top:var(--s3);border-top:1px solid var(--line)}
+  #card .kv span{color:var(--text-3);font-size:12px}
+  #card .kv div{line-height:1.45;word-break:break-word}
+  #card .kv .stalenote{color:var(--st-waiting)}
+  #card .recent{font-size:12.5px;border-top:1px solid var(--line);padding-top:var(--s2)}
+  #card .recent div{padding:var(--s2) 0;color:var(--text-2);line-height:1.45}
+  #card .recent div + div{border-top:1px solid var(--line)}
+  #card .recent time{font:500 11px var(--mono);color:var(--text-3);margin-right:var(--s2)}
+  #card button.back{margin-top:var(--s3);height:36px;padding:0 var(--s4);background:transparent;border:1px solid var(--line-2);color:var(--text);border-radius:var(--r-sm);font:500 12.5px var(--font);cursor:pointer;transition:background .2s}
+  #card button.back:hover{background:var(--fill-2)}
+
+  #approve{position:absolute;z-index:6;left:var(--s4);top:88px;width:400px;max-height:calc(100% - 200px);overflow-y:auto;padding:var(--s4) var(--s4) var(--s4);display:none;border-color:color-mix(in srgb,var(--st-waiting) 40%,transparent)}
+  #approve.show{display:block;animation:rise .35s var(--ease)}
+  #approve h2{margin:0 0 var(--s1);font-size:15px;font-weight:600;display:flex;align-items:center;gap:var(--s2)}
+  #approve h2::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--st-waiting)}
+  #approve .wc{font-size:12px;color:var(--text-3);margin-bottom:var(--s3)}
+  #draft{white-space:pre-wrap;font-size:13px;line-height:1.55;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3);max-height:280px;overflow-y:auto}
+  #draft.none{color:var(--text-3);font-style:italic}
+  .arow{display:flex;gap:var(--s2);margin-top:var(--s3)}
+  #approve button,#approve input{font:500 13px var(--font)}
+  #approve button{pointer-events:auto;border:0;border-radius:var(--r-sm);height:40px;padding:0 var(--s4);cursor:pointer;transition:filter .2s,background .2s}
+  #approve button:disabled{opacity:.5;cursor:default}
+  #approve button.primary{background:var(--gold);color:#17120a;font-weight:600} #approve button.primary:hover{filter:brightness(1.08)}
+  #approve button.warn{background:transparent;color:var(--text);border:1px solid var(--line-2)} #approve button.warn:hover{background:var(--fill-2)}
+  #approve input{flex:1;min-width:0;height:40px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--text);padding:0 var(--s3);outline:none}
+  #approve input:focus{border-color:var(--gold-line)}
+  #sendMsg{font-size:12px;margin-top:var(--s2);color:var(--text-3);min-height:16px}
+  #sendMsg.ok{color:var(--st-working)} #sendMsg.err{color:var(--st-error)}
 
   /* ===== name tags (projected each frame) ===== */
-  #tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-  .tag{position:absolute;transform:translate(-50%,-100%);padding:3px 8px 4px;border-radius:7px;white-space:nowrap;pointer-events:auto;cursor:pointer;
-    background:rgba(6,9,16,.82);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 14px rgba(0,0,0,.45);line-height:1.15}
-  .tag b{display:block;font:600 11px "IBM Plex Sans",sans-serif;color:#eef3fb}
-  .tag i{display:block;font:500 9.5px "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.04em}
-  .tag.s-idle i{color:#9aa6bf} .tag.s-working i{color:#34d399} .tag.s-waiting i{color:#fcd34d} .tag.s-done i{color:#7ad0ff} .tag.s-error i{color:#ff6b6b}
-  .tag.s-waiting{border-color:rgba(251,191,36,.6)} .tag.on{border-color:rgba(77,184,255,.8)}
-  .tag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-4px;border:4px solid transparent;border-top-color:rgba(6,9,16,.82);border-bottom:0}
+  #tags{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+  .tag{position:absolute;transform:translate(-50%,-100%);padding:4px 9px 5px;border-radius:var(--r-sm);white-space:nowrap;pointer-events:auto;cursor:pointer;
+    background:rgba(10,11,14,.84);border:1px solid var(--line-2);box-shadow:0 6px 18px rgba(0,0,0,.45);line-height:1.2;text-align:center}
+  .tag b{display:block;font:600 11px var(--font);color:var(--text)}
+  .tag i{display:block;font:500 9px var(--mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--c,var(--st-idle));margin-top:1px}
+  .tag.s-waiting{border-color:color-mix(in srgb,var(--st-waiting) 55%,transparent)} .tag.on{border-color:var(--gold)}
+  .tag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-4px;border:4px solid transparent;border-top-color:rgba(10,11,14,.84);border-bottom:0}
 
-  /* ===== click a person ===== */
-  #people{position:absolute;left:16px;right:384px;bottom:16px;padding:8px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  #people .lbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-right:4px}
-  #people button{pointer-events:auto;border:1px solid var(--line);background:rgba(12,18,32,.6);color:#d6deec;font:500 11.5px "IBM Plex Sans",sans-serif;
-    padding:4px 9px;border-radius:7px;cursor:pointer}
-  #people button:hover,#people button.on{border-color:rgba(77,184,255,.7);color:#fff;background:rgba(40,70,120,.45)}
-  #people button.core{border-color:rgba(240,180,41,.35)}
-  #people .sep{width:1px;height:18px;background:var(--line);margin:0 3px}
+  /* ===== focus-a-person chips ===== */
+  #people{position:absolute;left:var(--s4);right:calc(var(--side-w) + var(--s5) + var(--s4));bottom:var(--s4);height:52px;padding:0 var(--s3);display:flex;align-items:center;gap:6px;overflow-x:auto;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent)}
+  #people .lbl{flex:none;font:600 10px var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin:0 var(--s2) 0 var(--s2)}
+  #people button{pointer-events:auto;flex:none;height:32px;padding:0 var(--s3);border:1px solid var(--line);background:var(--fill-1);color:var(--text-2);border-radius:var(--r-pill);
+    font:500 12px var(--font);cursor:pointer;transition:color .2s,border-color .2s,background .2s,transform .2s var(--ease)}
+  #people button:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
+  #people button.on{color:var(--gold-hi);border-color:var(--gold-line);background:var(--gold-fill)}
+  #people .sep{flex:none;width:1px;height:18px;background:var(--line-2);margin:0 var(--s1)}
 
-  /* ===== demo playback ===== */
-  #demo{position:absolute;left:16px;top:84px;width:420px;padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  #demo .lbl{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);width:100%}
-  #demo button{pointer-events:auto;border:1px solid var(--line);background:rgba(12,18,32,.6);color:#d6deec;font:600 12px "IBM Plex Sans",sans-serif;padding:6px 11px;border-radius:8px;cursor:pointer}
-  #demo button.play{background:linear-gradient(180deg,#3b82f6,#2563eb);border-color:#3b82f6;color:#fff}
-  #demo button.play.stop{background:rgba(255,107,107,.18);border-color:rgba(255,107,107,.6);color:#ffc0c0}
-  #demo button.rej.on{border-color:#ff4d4d;color:#ff8080;background:rgba(255,60,60,.12)}
-  #demo .demoflag{font:700 10px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#1a1204;background:#fbbf24;border-radius:5px;padding:2px 6px}
-  #demoBanner{position:absolute;left:50%;top:80px;transform:translateX(-50%);display:none;padding:6px 16px;border-radius:999px;
-    background:repeating-linear-gradient(45deg,rgba(251,191,36,.95) 0 14px,rgba(20,16,4,.95) 14px 28px);color:#fff;font:800 12px "IBM Plex Mono",monospace;letter-spacing:.18em;
-    text-shadow:0 1px 3px #000,0 0 6px #000;border:1px solid #fbbf24}
+  /* ===== demo (tucked away, closed by default) ===== */
+  #demo{position:absolute;right:var(--s4);top:80px;width:304px;padding:var(--s4);display:none;z-index:12}
+  #demo.open{display:block;animation:rise .25s var(--ease)}
+  #demo .lbl{display:flex;align-items:center;justify-content:space-between;font:600 10px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--st-waiting)}
+  #demo p{font-size:12.5px;line-height:1.5;color:var(--text-2);margin:var(--s2) 0 var(--s3)}
+  #demo .btns{display:flex;flex-wrap:wrap;gap:var(--s2)}
+  #demo button{pointer-events:auto;height:36px;padding:0 var(--s3);border-radius:var(--r-sm);border:1px solid var(--line-2);background:transparent;color:var(--text);font:500 12.5px var(--font);cursor:pointer;transition:background .2s}
+  #demo button:hover{background:var(--fill-2)}
+  #demo button.play{background:var(--fill-2)}
+  #demo button.play.stop{border-color:color-mix(in srgb,var(--st-waiting) 55%,transparent);color:var(--st-waiting)}
+  #demo button.rej.on{border-color:var(--st-error);color:var(--st-error)}
+  #demoBanner{position:absolute;left:50%;top:80px;transform:translateX(-50%);display:none;padding:6px var(--s4);border-radius:var(--r-pill);white-space:nowrap;
+    background:rgba(224,169,74,.14);border:1px solid color-mix(in srgb,var(--st-waiting) 45%,transparent);color:var(--st-waiting);font:600 10.5px var(--font);letter-spacing:.12em;text-transform:uppercase;backdrop-filter:blur(12px)}
   body.demo #demoBanner{display:block}
   body.demo #approve{border-style:dashed}
-  body.demo.hasApprove #approve{top:206px}
-  #approve{top:206px}
+  body.demo #approve,body.demo.hasApprove #approve{top:124px}
+  #hint{display:none}
 
-  #hint{display:none;position:absolute;left:16px;bottom:16px;padding:8px 14px;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
-
-  #sideToggle,#sideBackdrop{display:none}
-
-  @media (max-width: 900px){
-    #side{width:280px}
-    #approve,#card,#demo{width:min(380px,calc(100% - 310px))}
-    #people{right:304px}
+  @media (max-width:1180px){ .mission .sub2{display:none} #mStage{display:none} }
+  @media (max-width:980px){
+    :root{--side-w:332px}
+    .mission{display:none} #top .vsep.m{display:none} .clock{margin-left:auto}
+    #approve{width:min(400px,calc(100% - var(--side-w) - 48px))}
   }
 
-  @media (max-width: 640px){
-    #top{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));height:auto;min-height:52px;
-      padding:8px 10px;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center}
-    .brand{gap:8px;min-width:0}
-    .brand svg{width:22px;height:25px}
-    .wm{font-size:14px;letter-spacing:.1em}
-    .sub{display:none}
-    .pill{font-size:11px;padding:5px 10px;gap:6px}
-    .hright{gap:8px;min-width:0}
-    .mission{min-width:0}
-    #mTitle,#mStage{max-width:28vw}
-    .clock{font-size:13px}
-    .clock em{margin-left:3px}
+  /* ===== phone: compact top bar, bottom tab bar + sheet ===== */
+  @media (max-width:640px){
+    :root{--nav-h:56px}
+    #top{left:var(--s2);right:var(--s2);top:calc(var(--safe-t) + var(--s2));height:52px;padding:0 var(--s3);gap:var(--s2)}
+    .brand{gap:var(--s2)} .brand svg{width:20px;height:24px} .wm{font-size:13px;letter-spacing:.16em} .sub{display:none}
+    .vsep{display:none}
+    #pill .dm{display:none}
+    #pill{height:28px;padding:0 10px 0 9px;font-size:11.5px;margin-left:auto}
+    .clock{margin-left:0} #clock{font-size:15px} .clock em,#date{display:none}
+    #demoBtn{height:34px;padding:0 var(--s3);position:relative}
+    #demoBtn::after{content:"";position:absolute;inset:-5px -4px}
+    #demo{left:var(--s2);right:var(--s2);width:auto;top:calc(var(--safe-t) + 68px)}
+    #demo button{height:44px}
+    #demoBanner{top:calc(var(--safe-t) + 66px);font-size:9.5px;letter-spacing:.08em}
+    body.demo #approve,body.demo.hasApprove #approve{top:calc(var(--safe-t) + 102px)}
 
-    #sideToggle{display:flex;pointer-events:auto;position:absolute;left:8px;right:8px;
-      bottom:max(8px,env(safe-area-inset-bottom));height:44px;align-items:center;justify-content:center;
-      gap:8px;z-index:8;border-radius:12px;font:600 13px "IBM Plex Sans",sans-serif;color:var(--text);
-      letter-spacing:.06em;cursor:pointer;border:1px solid var(--line)}
-    #side{left:8px;right:8px;width:auto;top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);
-      height:min(52dvh,420px);max-height:52dvh;transform:translateY(calc(100% + 24px));
-      transition:transform .28s ease;z-index:7;padding:12px}
-    body.side-open #side{transform:none}
-    #sideBackdrop{display:none;position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.4);pointer-events:auto}
-    body.side-open #sideBackdrop{display:block}
-    #roster{max-height:46%}
+    #sideWrap{display:contents}
+    #tabs{position:absolute;left:var(--s2);right:var(--s2);bottom:calc(var(--safe-b) + var(--s2));height:var(--nav-h);padding:var(--s1);z-index:9;border:1px solid var(--line);border-radius:var(--r-lg);
+      background:var(--surface);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--shadow);pointer-events:auto}
+    #tabs button{height:100%;font-size:13px;border-radius:var(--r-md)}
+    #sheet{position:absolute;left:var(--s2);right:var(--s2);bottom:calc(var(--safe-b) + var(--nav-h) + var(--s4));height:min(56dvh,520px);z-index:8;pointer-events:auto;
+      background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+      transform:translateY(calc(100% + 96px));visibility:hidden;transition:transform .32s var(--ease),visibility 0s .32s;overflow:hidden}
+    body.sheet-open #sheet{transform:none;visibility:visible;transition:transform .32s var(--ease)}
+    #sheet::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-2);z-index:3}
+    .pane > .strip:first-child,.pane > .filters:first-child{margin-top:var(--s3)}
+    .filters button{height:44px;padding:0 var(--s4)} .filters{padding-top:0;gap:var(--s2)}
+    .trow{padding:var(--s3)}
 
-    #demo{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px);
-      padding:8px 10px;gap:6px}
-    #demo .lbl{font-size:9px}
-    #demo button{padding:8px 10px;font-size:11px;min-height:40px}
+    #people{left:0;right:0;bottom:calc(var(--safe-b) + var(--nav-h) + var(--s4));height:56px;padding:0 var(--s2);background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+      -webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 28px),transparent)}
+    #people .lbl,#people .sep{display:none}
+    #people button{height:44px;padding:0 var(--s4);font-size:13px;background:var(--surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+    body.sheet-open #people,body.focus #people,body.sheet-open #tags,body.focus #tags{visibility:hidden;pointer-events:none}
 
-    #approve,#card{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px);
-      max-height:calc(100dvh - 140px);overflow-y:auto;-webkit-overflow-scrolling:touch}
-    #approve{top:calc(max(8px,env(safe-area-inset-top)) + 64px)}
-    body.demo #approve,body.demo.hasApprove #approve{top:calc(max(8px,env(safe-area-inset-top)) + 148px)}
-    #draft{max-height:40dvh}
-    #approve button{min-height:44px;padding:10px 16px}
-    #approve input{min-height:44px}
-
-    #people{left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);
-      overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding:8px}
-    body.side-open #people{visibility:hidden;pointer-events:none}
-    #people button{padding:8px 10px;min-height:36px;flex:0 0 auto}
-
-    #demoBanner{left:8px;right:8px;width:auto;transform:none;top:auto;
-      bottom:calc(max(8px,env(safe-area-inset-bottom)) + 108px);font-size:10px;letter-spacing:.08em;text-align:center}
-    #hint{left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px);
-      display:none;font-size:11px}
+    #approve{left:var(--s2);right:var(--s2);width:auto;top:calc(var(--safe-t) + 68px);max-height:calc(100dvh - 68px - var(--safe-t) - var(--nav-h) - 32px)}
+    #draft{max-height:36dvh}
+    #approve button,#approve input{height:44px}
+    #card{left:var(--s2);right:var(--s2);width:auto;bottom:calc(var(--safe-b) + var(--nav-h) + var(--s4));max-height:46dvh}
+    #card button.back{height:44px;width:100%}
+    body.focus #sheet{visibility:hidden}
+  }
+  @media (hover:none){ .trow:hover,#people button:hover{transform:none} }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
   }
 </style>
 </head>
 <body>
 <div id="loader">
   <svg class="shield" viewBox="0 0 80 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <path d="M40 4 L72 16 V48 C72 70 56 86 40 92 C24 86 8 70 8 48 V16 Z" stroke="#f0b429" stroke-width="2.4" fill="rgba(240,180,41,.08)"/>
-    <text x="40" y="54" text-anchor="middle" fill="#ffd56a" font-family="Cinzel,serif" font-size="18" font-weight="800" letter-spacing="2">GVN</text>
+    <path d="M40 4 L72 16 V48 C72 70 56 86 40 92 C24 86 8 70 8 48 V16 Z" stroke="#c9a45c" stroke-width="2" fill="rgba(201,164,92,.06)"/>
+    <text x="40" y="54" text-anchor="middle" fill="#e0c488" font-family="Cinzel,serif" font-size="18" font-weight="700" letter-spacing="2">GVN</text>
   </svg>
   <h1>GVN HQ</h1>
   <p>Establishing uplink</p>
@@ -234,31 +320,45 @@
   <header id="top" class="panel">
     <div class="brand">
       <svg viewBox="0 0 80 96" aria-hidden="true">
-        <path d="M40 4 L72 16 V48 C72 70 56 86 40 92 C24 86 8 70 8 48 V16 Z" stroke="#f0b429" stroke-width="4" fill="rgba(240,180,41,.12)"/>
-        <text x="40" y="56" text-anchor="middle" fill="#ffd56a" font-family="Cinzel,serif" font-size="20" font-weight="800">GVN</text>
+        <path d="M40 4 L72 16 V48 C72 70 56 86 40 92 C24 86 8 70 8 48 V16 Z" stroke="#c9a45c" stroke-width="4" fill="rgba(201,164,92,.10)"/>
+        <text x="40" y="56" text-anchor="middle" fill="#e0c488" font-family="Cinzel,serif" font-size="20" font-weight="700">GVN</text>
       </svg>
       <div>
         <div class="wm">GVN <b>HQ</b></div>
         <div class="sub">Command Centre</div>
       </div>
     </div>
-    <div id="pill" class="pill sleeping"><i></i><span>Sleeping</span></div>
-    <div class="hright">
-      <div class="mission">
-        <div id="mTitle">No mission running</div>
-        <div id="mStage">All stations standing by</div>
-      </div>
-      <div class="clock"><span id="clock">--:--:--</span><em>IST</em></div>
+    <span class="vsep"></span>
+    <div id="pill" class="needs"><span class="sdot"></span><span>Loading</span></div>
+    <span class="vsep m"></span>
+    <div class="mission" id="missionBar">
+      <div id="mTitle">No mission running</div>
+      <div id="mStage">All stations standing by</div>
     </div>
+    <div class="clock"><div><span id="clock">--:--:--</span><em>IST</em></div><div id="date"></div></div>
+    <button type="button" id="demoBtn" aria-expanded="false" aria-controls="demo" title="Demo playback (sample data, not live)">Demo</button>
   </header>
 
-  <aside id="side" class="panel">
-    <h2>Roster <span id="rosterCount"></span></h2>
-    <div id="roster"></div>
-    <h2>Live feed</h2>
-    <div class="filters" id="filters"></div>
-    <div id="log"><div class="empty">No events yet.</div></div>
-  </aside>
+  <div id="sideWrap" class="panel">
+    <nav id="tabs" role="tablist" aria-label="Panels">
+      <button type="button" role="tab" data-tab="roster" aria-selected="true">Roster <span class="n" id="nRoster"></span></button>
+      <button type="button" role="tab" data-tab="feed" aria-selected="false">Feed <span class="n" id="nFeed"></span></button>
+      <button type="button" role="tab" data-tab="mission" aria-selected="false">Mission</button>
+    </nav>
+    <section id="sheet" data-tab="roster">
+      <div class="pane" id="paneRoster">
+        <div class="strip" id="rosterStrip"></div>
+        <div class="scroll thinscroll" id="roster"></div>
+      </div>
+      <div class="pane" id="paneFeed">
+        <div class="filters noscroll" id="filters"></div>
+        <div class="scroll thinscroll" id="log"><div class="empty">No events yet.</div></div>
+      </div>
+      <div class="pane" id="paneMission">
+        <div class="scroll thinscroll" id="missionBody"></div>
+      </div>
+    </section>
+  </div>
 
   <section id="card" class="panel">
     <div class="ch">
@@ -266,7 +366,7 @@
         <div class="zone" id="cZone"></div>
         <h3 id="cName"></h3>
       </div>
-      <div id="cState" class="st"></div>
+      <div id="cState"></div>
     </div>
     <div class="role" id="cRole"></div>
     <div class="kv" id="cKv"></div>
@@ -287,17 +387,17 @@
   </section>
 
   <div id="tags"></div>
-  <section id="demo" class="panel">
-    <div class="lbl">Demo playback · preview only <span class="demoflag">DEMO</span></div>
-    <button id="dPlay" class="play">Demo playback</button>
-    <button id="dSpeed">Speed 1x</button>
-    <button id="dRej" class="rej">Reviewer reject: OFF</button>
+  <section id="demo" class="panel" aria-label="Demo playback">
+    <div class="lbl"><span>Demo playback</span><span>Sample data</span></div>
+    <p>Replays a made-up mission in this tab only. Nothing is real, nothing is sent, and live data returns when you stop.</p>
+    <div class="btns">
+      <button id="dPlay" class="play">Start demo</button>
+      <button id="dSpeed">Speed 1x</button>
+      <button id="dRej" class="rej">Reviewer reject: off</button>
+    </div>
   </section>
-  <div id="demoBanner">DEMO PLAYBACK · SAMPLE DATA · NOT LIVE · NOTHING IS SENT</div>
-  <nav id="people" class="panel"><span class="lbl">Click a person</span></nav>
-  <div id="hint" class="panel">Drag to orbit · Pinch to zoom · Tap staff or a station to focus</div>
-  <div id="sideBackdrop" hidden></div>
-  <button type="button" id="sideToggle" class="panel" aria-expanded="false" aria-controls="side">Roster &amp; live feed</button>
+  <div id="demoBanner">Demo · sample data · not live</div>
+  <nav id="people" class="panel noscroll"><span class="lbl">Focus</span></nav>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -330,6 +430,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 'use strict';
 
+// Canvas textures (screens, name plates, plaques) are painted once at build time, so make sure the web fonts are in first.
+try {
+  await Promise.race([
+    Promise.all(['500 16px "IBM Plex Sans"', '600 16px "IBM Plex Sans"', '500 16px "IBM Plex Mono"', '700 16px Cinzel'].map(f => document.fonts.load(f))),
+    new Promise(r => setTimeout(r, 2500)),
+  ]);
+} catch (e) { /* fall back to system fonts */ }
+
 /* =====================================================================
    CONSTANTS & DATA
    ===================================================================== */
@@ -340,39 +448,43 @@ const AGENT_TO_BOT = { chief: 'ceo', research: 'atlas', strategy: 'vemisis', wri
 const BOT_TO_AGENT = { ceo: 'chief', atlas: 'research', vemisis: 'strategy', forge: 'writer', vickie: 'reviewer' };
 
 const ZONES = {
-  command:      { label: 'Command',      color: '#f0b429' },
-  content:      { label: 'Content',      color: '#4ade80' },
-  intelligence: { label: 'Intelligence', color: '#4fa3ff' },
-  clients:      { label: 'Clients',      color: '#2dd4bf' },
-  product:      { label: 'Product',      color: '#c084fc' },
-  finance:      { label: 'Finance',      color: '#fbbf24' },
-  news:         { label: 'News',         color: '#fb7185' },
-  ops:          { label: 'Ops',          color: '#94a3b8' },
+  command:      { label: 'Command',      color: '#c9a45c' },
+  content:      { label: 'Content',      color: '#7fb99a' },
+  intelligence: { label: 'Intelligence', color: '#7ea6d6' },
+  clients:      { label: 'Clients',      color: '#6fb5ad' },
+  product:      { label: 'Product',      color: '#a99bd0' },
+  finance:      { label: 'Finance',      color: '#c9b072' },
+  news:         { label: 'News',         color: '#c98a96' },
+  ops:          { label: 'Ops',          color: '#8f98a8' },
 };
 
+// ry: 0 for the back row means those staff sit in front of their desk, facing the main console, so they and their screens are visible from the front.
 // Workstation positions on the platform (platform top is y = 0.8). Facing the main screen (-Z) by default.
 // Layout is a command-centre: screen at -Z, camera overview from +Z.
 const BOTS = {
-  ceo:            { name: 'CEO Bot',                     zone: 'command',      role: 'Chief · coordinates every bot',          x:  0.0, z: -6.2, ry: Math.PI,    female: false, accent: '#f0b429' },
-  forge:          { name: 'Forge · Content Strategist',  zone: 'content',      role: 'Writer · GVN Fit scripts and posts',    x:-11.5, z:  3.2, ry: Math.PI*0.5, female: false, accent: '#4ade80' },
-  vemisis:        { name: 'vemisis',                     zone: 'content',      role: 'Strategy · story ranking and briefs',   x:-11.5, z: -0.4, ry: Math.PI*0.5, female: true,  accent: '#86efac' },
-  atlas:          { name: 'Atlas · Market Intelligence', zone: 'intelligence', role: 'Research · sources and verification',   x:-11.5, z: -4.6, ry: Math.PI*0.5, female: false, accent: '#4fa3ff' },
+  ceo:            { name: 'CEO Bot',                     zone: 'command',      role: 'Chief · coordinates every bot',          x:  0.0, z: -6.2, ry: 0,    female: false, accent: '#c9a45c' },
+  forge:          { name: 'Forge · Content Strategist',  zone: 'content',      role: 'Writer · GVN Fit scripts and posts',    x:-11.5, z:  3.2, ry: Math.PI*0.5, female: false, accent: '#7fb99a' },
+  vemisis:        { name: 'vemisis',                     zone: 'content',      role: 'Strategy · story ranking and briefs',   x:-11.5, z: -0.4, ry: Math.PI*0.5, female: true,  accent: '#7fb99a' },
+  atlas:          { name: 'Atlas · Market Intelligence', zone: 'intelligence', role: 'Research · sources and verification',   x:-11.5, z: -4.6, ry: Math.PI*0.5, female: false, accent: '#7ea6d6' },
   tn_news:        { name: 'TN News · Musaclub',          zone: 'news',         role: 'Hourly Tamil Nadu news for Musaclub.tn', x:-11.5, z:  7.2, ry: Math.PI*0.5, female: false, accent: '#fb7185' },
   client_success: { name: 'Client Success',              zone: 'clients',      role: 'Client care and retention',             x: 11.5, z:  6.6, ry:-Math.PI*0.5, female: true,  accent: '#2dd4bf' },
   gvnfit_engine:  { name: 'GVNFIT Engine',               zone: 'clients',      role: 'Coaching engine and plans',             x: 11.5, z:  3.4, ry:-Math.PI*0.5, female: false, accent: '#5eead4' },
   chappix:        { name: 'Chappix',                     zone: 'clients',      role: 'WhatsApp client messages',              x: 11.5, z:  0.2, ry:-Math.PI*0.5, female: false, accent: '#2dd4bf' },
   kairo:          { name: 'KAIRO HEALTH',                zone: 'clients',      role: 'Health and clinical support',           x: 11.5, z: -3.0, ry:-Math.PI*0.5, female: true,  accent: '#99f6e4' },
   forgex:         { name: 'ForgeX',                      zone: 'product',      role: 'Product and engineering',               x: 11.5, z: -6.4, ry:-Math.PI*0.5, female: false, accent: '#c084fc' },
-  finance:        { name: 'Finance Advisor',             zone: 'finance',      role: 'Finance and invoices',                  x:  6.4, z: -6.2, ry: Math.PI,    female: false, accent: '#fbbf24' },
-  vickie:         { name: 'Vickie · Admin',              zone: 'ops',          role: 'Reviewer · ops and quality',            x: -4.2, z: -6.2, ry: Math.PI,    female: true,  accent: '#94a3b8' },
-  vayron:         { name: 'Vayron',                      zone: 'ops',          role: 'Operations support',                    x:  3.2, z: -6.2, ry: Math.PI,    female: false, accent: '#64748b' },
+  finance:        { name: 'Finance Advisor',             zone: 'finance',      role: 'Finance and invoices',                  x:  6.4, z: -6.2, ry: 0,    female: false, accent: '#fbbf24' },
+  vickie:         { name: 'Vickie · Admin',              zone: 'ops',          role: 'Reviewer · ops and quality',            x: -4.2, z: -6.2, ry: 0,    female: true,  accent: '#8f98a8' },
+  vayron:         { name: 'Vayron',                      zone: 'ops',          role: 'Operations support',                    x:  3.2, z: -6.2, ry: 0,    female: false, accent: '#64748b' },
 };
 const BOT_IDS = Object.keys(BOTS);
+// One restrained accent per zone (instead of a different neon per desk).
+BOT_IDS.forEach(id => { BOTS[id].accent = ZONES[BOTS[id].zone].color; });
 
 const STATE_COL = {
-  idle: '#8a97b3', working: '#34d399', handoff: '#5aa2ff', rejected: '#ff6b6b',
-  waiting: '#fbbf24', done: '#2dd4bf', error: '#ff6b6b', sleeping: '#64748b'
+  idle: '#8d95a3', working: '#4cc38a', handoff: '#7aa7e0', rejected: '#e5675f',
+  waiting: '#e0a94a', done: '#6fa8dc', error: '#e5675f', sleeping: '#646c7a'
 };
+const STALE_MS = 24 * 3600 * 1000; // a bot/mission with no update for this long is shown as stale
 
 const str = v => (v == null ? '' : String(v));
 const tms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
@@ -386,6 +498,34 @@ const istFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Calcutta', hou
 const fmtIST = ms => (ms ? istFmt.format(new Date(ms)) : '--:--:--');
 const pad2 = n => String(n).padStart(2, '0');
 const fmtDur = sec => { const s = Math.max(0, Math.floor(Number(sec) || 0)); return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s % 3600 / 60)) + ':' + pad2(s % 60); };
+
+const fullFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Calcutta', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const fmtFull = ms => (ms ? fullFmt.format(new Date(ms)).replace(',', '') + ' IST' : 'No timestamp');
+const hmFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Calcutta', hour: '2-digit', minute: '2-digit', hour12: false });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta' });
+const dayLblFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Calcutta', weekday: 'short', day: 'numeric', month: 'short' });
+function relTime(ms) {
+  if (!ms) return 'no update';
+  const s = (Date.now() - ms) / 1000;
+  if (s < 45) return 'just now';
+  if (s < 3600) return Math.floor(s / 60 + 0.5 > 59 ? 59 : Math.floor(s / 60 + 0.5) || 1) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  const d = Math.floor(s / 86400);
+  return d < 45 ? d + 'd ago' : Math.floor(d / 30) + 'mo ago';
+}
+const isStale = ms => !ms || (Date.now() - ms) > STALE_MS;
+function setLetterSpacing(ctx, v) { if ('letterSpacing' in ctx) ctx.letterSpacing = v; }
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function fitText(ctx, text, maxW) {
+  text = String(text || '');
+  if (ctx.measureText(text).width <= maxW) return text;
+  while (text.length > 1 && ctx.measureText(text + '…').width > maxW) text = text.slice(0, -1);
+  return text.trimEnd() + '…';
+}
 
 function emptyMission() {
   const agents = {};
@@ -472,7 +612,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PR));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.28;
+renderer.toneMappingExposure = 1.3;
 renderer.shadowMap.enabled = !IS_MOBILE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.style.touchAction = 'none';
@@ -488,14 +628,20 @@ try {
 } catch (e) { if (IS_MOBILE) SOFT_GL = true; }
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05060a);
-scene.fog = new THREE.FogExp2(0x0a0d14, 0.007);
+scene.background = new THREE.Color(0x07080a);
+scene.fog = new THREE.Fog(0x07080a, 34, 96);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.15, 200);
 const INTRO_POS = new THREE.Vector3(2, 9.5, 38);
 const INTRO_TGT = new THREE.Vector3(0, 4.0, -12);
 const DEF_POS = new THREE.Vector3(-8.5, 4.8, 9.2);
 const DEF_TGT = new THREE.Vector3(-11.5, 1.7, 1.6);
+// Wide landscape screens get a framing of the whole floor; portrait keeps the close-up on the desks.
+function applyHero() {
+  if (window.innerWidth / window.innerHeight > 1.15) { DEF_POS.set(-1.5, 7.0, 23); DEF_TGT.set(0, 2.2, -4.5); }
+  else { DEF_POS.set(-8.5, 4.8, 9.2); DEF_TGT.set(-11.5, 1.7, 1.6); }
+}
+applyHero();
 camera.position.copy(INTRO_POS);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -521,7 +667,7 @@ try {
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.45, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.16, 0.5, 0.9);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 if (SOFT_GL) { composer.enabled = false; bloom.strength = 0; }
@@ -591,178 +737,87 @@ const PLATFORM_Y = 0.8;
 const PLATFORM_W = 38, PLATFORM_D = 28;
 
 /* =====================================================================
-   CAVE, WATERFALL, PLATFORM, LIGHTS, EMBLEM
+   STUDIO: dark graphite command-centre shell, polished floor, fins, soft fog
    ===================================================================== */
-(function buildCave() {
-  // Enclosing rock shell
-  const geo = new THREE.SphereGeometry(1, 64, 40);
-  const pos = geo.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const cA = new THREE.Color(0x1a1612), cB = new THREE.Color(0x2c241c), cC = new THREE.Color(0x0e0c0a), tmp = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    // ellipsoid + noise displacement
-    const n = fbm(x * 2.2, y * 2.2, z * 2.2);
-    const n2 = fbm(x * 6.0, y * 6.0, z * 6.0, 3);
-    let rx = 36 * (1 + n * 0.13 + n2 * 0.03);
-    let ry = 18 * (1 + n * 0.10);
-    let rz = 32 * (1 + n * 0.13 + n2 * 0.03);
-    // flatten a floor
-    const yy = y * ry;
-    if (yy < -1.2) {
-      pos.setXYZ(i, x * rx, -1.2 + n2 * 0.25, z * rz);
-    } else {
-      pos.setXYZ(i, x * rx, yy, z * rz);
-    }
-    tmp.copy(cA).lerp(cB, n).lerp(cC, Math.max(0, 0.4 - y));
-    col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.computeVertexNormals();
-  const caveMat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.94, metalness: 0.04,
-    side: THREE.BackSide, envMapIntensity: 0.15,
-  });
-  const cave = new THREE.Mesh(geo, caveMat);
-  cave.receiveShadow = true;
-  cave.position.y = 6;
-  scene.add(cave);
-
-  // Floor of the cave (around the platform)
-  const floorGeo = new THREE.CircleGeometry(34, 64);
-  const fp = floorGeo.attributes.position;
-  for (let i = 0; i < fp.count; i++) {
-    const x = fp.getX(i), y = fp.getY(i);
-    fp.setZ(i, fbm(x * 0.15, 0, y * 0.15, 3) * 0.35);
-  }
-  floorGeo.computeVertexNormals();
-  const floor = new THREE.Mesh(floorGeo, mat(0x2a2620, 0.9, 0.04));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.15;
-  floor.receiveShadow = true;
-  scene.add(floor);
-
-  // Boulder clusters
-  const bmat = mat(0x241e18, 0.95, 0.03);
-  for (let i = 0; i < 14; i++) {
-    const ang = (i / 14) * Math.PI * 2 + 0.3;
-    const r = 20 + (i % 4) * 2.4;
-    const g = grp(Math.cos(ang) * r, 0, Math.sin(ang) * r - 2, scene);
-    const n = 2 + (i % 3);
-    for (let k = 0; k < n; k++) {
-      const s = 0.7 + ((i * 3 + k) % 5) * 0.35;
-      const b = mk(new THREE.DodecahedronGeometry(s, 1), bmat, (k - 1) * 0.8, s * 0.4, (k % 2) * 0.5, g, true);
-      const dpos = b.geometry.attributes.position;
-      for (let vi = 0; vi < dpos.count; vi++) {
-        const nx = dpos.getX(vi), ny = dpos.getY(vi), nz = dpos.getZ(vi);
-        const nn = fbm(nx + i, ny + k, nz) * 0.22;
-        dpos.setXYZ(vi, nx * (1+nn), ny * (1+nn), nz * (1+nn));
-      }
-      b.geometry.computeVertexNormals();
-      b.rotation.set(0.2 * k, 0.4 * i, 0.1 * k);
-    }
-  }
-
-  // A few amber cracks in the rock
-  const crackMat = new THREE.MeshBasicMaterial({ color: 0xf0b429, transparent: true, opacity: 0.55 });
-  for (let i = 0; i < 8; i++) {
-    const ang = i * 0.9 + 0.4;
-    const r = 22 + (i % 3);
-    const c = mk(new THREE.BoxGeometry(0.06, 1.6 + (i % 3) * 0.7, 0.06), crackMat,
-      Math.cos(ang) * r, 2 + (i % 4), Math.sin(ang) * r - 4, scene, false);
-    c.rotation.z = (i % 2 ? 0.4 : -0.3);
-    c.castShadow = false;
-  }
-})();
-
-// Waterfall (back wall, behind the main screen)
-const waterfallUniforms = { uTime: { value: 0 } };
-const waterfallMat = new THREE.ShaderMaterial({
-  uniforms: waterfallUniforms,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-  side: THREE.DoubleSide,
-  vertexShader: `
-    varying vec2 vUv;
-    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
-  `,
-  fragmentShader: `
-    uniform float uTime; varying vec2 vUv;
-    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-    float noise(vec2 p){
-      vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
-    }
-    float fbm(vec2 p){ float v=0., a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.05; a*=0.52; } return v; }
-    void main(){
-      vec2 uv = vUv;
-      float t = uTime;
-      float n = fbm(vec2(uv.x*6.0, uv.y*3.5 - t*1.15));
-      float n2 = fbm(vec2(uv.x*14.0, uv.y*8.0 - t*1.8));
-      float veil = smoothstep(0.22, 0.85, n*0.7 + n2*0.45);
-      float edge = smoothstep(0.0, 0.12, uv.x) * smoothstep(1.0, 0.88, uv.x);
-      float top = smoothstep(1.0, 0.82, uv.y);
-      float alpha = veil * edge * top * 0.72;
-      vec3 col = mix(vec3(0.35,0.55,0.75), vec3(0.75,0.88,1.0), n2);
-      gl_FragColor = vec4(col, alpha);
-    }
-  `
-});
-(function buildWater() {
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(18, 14, 1, 1), waterfallMat);
-  w.position.set(0, 8.2, -20.5);
-  w.renderOrder = 2;
-  scene.add(w);
-  // second slightly offset sheet
-  const w2 = w.clone();
-  w2.position.z = -20.2;
-  w2.position.x = 0.4;
-  w2.material = waterfallMat;
-  scene.add(w2);
-  // pool
-  let pool;
-  if (!SOFT_GL) {
-    pool = new Reflector(new THREE.CircleGeometry(7.5, 48), {
-      clipBias: 0.003, textureWidth: 512, textureHeight: 512, color: 0x1a2430,
-    });
-  } else {
-    pool = new THREE.Mesh(new THREE.CircleGeometry(7.5, 48), mat(0x1a2430, 0.12, 0.92, { envMapIntensity: 0.8 }));
-  }
-  pool.rotation.x = -Math.PI / 2;
-  pool.position.set(0, -0.02, -18.4);
-  scene.add(pool);
-  const poolRim = mk(new THREE.TorusGeometry(7.5, 0.18, 8, 48), mat(0x2a3038, 0.4, 0.7), 0, 0.1, -18.4, scene, false);
-  poolRim.rotation.x = Math.PI / 2;
-})();
-
-// Mist particles
-const MIST_N = SOFT_GL ? 80 : 500;
-const mistGeo = new THREE.BufferGeometry();
-const mistPos = new Float32Array(MIST_N * 3);
-const mistVel = [];
-for (let i = 0; i < MIST_N; i++) {
-  mistPos[i*3]   = (Math.random() - 0.5) * 22;
-  mistPos[i*3+1] = Math.random() * 10 + 0.2;
-  mistPos[i*3+2] = -18.5 + (Math.random() - 0.5) * 8;
-  mistVel.push({ y: 0.15 + Math.random() * 0.25, x: (Math.random()-0.5)*0.12 });
+function radialTex(inner, outer, size) {
+  const c = cvs(size, size), g = c.getContext('2d');
+  const grd = g.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  grd.addColorStop(0, inner); grd.addColorStop(1, outer);
+  g.fillStyle = grd; g.fillRect(0, 0, size, size);
+  return ctex(c);
 }
-mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
-const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
-  map: softDot(64), transparent: true, opacity: 0.28, depthWrite: false,
-  size: 0.85, sizeAttenuation: true, color: 0xcfe6ff, blending: THREE.AdditiveBlending,
-}));
-scene.add(mist);
+(function buildStudio() {
+  const R = 54, H = 26, GOLD = 0xb8964f;
+  // Polished graphite floor (picks up the environment map for a soft sheen)
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 96), mat(0x16191f, 0.38, 0.5, { envMapIntensity: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.15; floor.receiveShadow = true;
+  scene.add(floor);
+  // inlaid fine gold rings
+  [27, 36, 47].forEach((r, i) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.07, 160), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.20 - i * 0.04, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -0.13; scene.add(ring);
+  });
+  // soft pool of light around the platform
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), new THREE.MeshBasicMaterial({
+    map: radialTex('rgba(255,236,200,.30)', 'rgba(255,236,200,0)', 256), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.8 }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = -0.12; scene.add(pool);
+
+  // Enclosing wall: open cylinder (invisible from outside), darker toward the ceiling
+  const wg = new THREE.CylinderGeometry(R, R, H, 96, 1, true);
+  const wp = wg.attributes.position, wc = new Float32Array(wp.count * 3), lo = new THREE.Color(0x2a2e38), hi = new THREE.Color(0x0a0b0e), tc = new THREE.Color();
+  for (let i = 0; i < wp.count; i++) { tc.copy(lo).lerp(hi, clamp((wp.getY(i) + H / 2) / H, 0, 1)); wc[i*3] = tc.r; wc[i*3+1] = tc.g; wc[i*3+2] = tc.b; }
+  wg.setAttribute('color', new THREE.BufferAttribute(wc, 3));
+  const wall = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.25, side: THREE.BackSide, envMapIntensity: 0.3 }));
+  wall.position.y = H / 2 - 0.15; scene.add(wall);
+
+  // Vertical fins around the room with a few dim light slits between them
+  const N = 96, finGeo = new THREE.BoxGeometry(0.5, H - 3, 1.1);
+  const fins = new THREE.InstancedMesh(finGeo, mat(0x0b0c0f, 0.45, 0.7), N);
+  const slitGeo = new THREE.BoxGeometry(0.07, H - 9, 0.05);
+  const slits = new THREE.InstancedMesh(slitGeo, new THREE.MeshBasicMaterial({ color: 0x8c7a52, transparent: true, opacity: 0.55, toneMapped: false }), N / 6);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), ps = new THREE.Vector3();
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    q.setFromAxisAngle(up, -a);
+    ps.set(Math.sin(a) * (R - 0.7), H / 2 - 0.15, Math.cos(a) * (R - 0.7));
+    m4.compose(ps, q, sc); fins.setMatrixAt(i, m4);
+    if (i % 6 === 0) {
+      const b = a + Math.PI / N;
+      q.setFromAxisAngle(up, -b);
+      ps.set(Math.sin(b) * (R - 0.45), H / 2 - 0.15, Math.cos(b) * (R - 0.45));
+      m4.compose(ps, q, sc); slits.setMatrixAt(i / 6, m4);
+    }
+  }
+  scene.add(fins); scene.add(slits);
+  // thin horizontal light lines (base + crown)
+  [0.25, H - 2.2].forEach((y, i) => {
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(R - 1.1, R - 1.1, 0.06, 128, 1, true),
+      new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: i ? 0.35 : 0.5, side: THREE.BackSide, toneMapped: false }));
+    l.position.y = y; scene.add(l);
+  });
+  // ceiling (faces down only, so it never blocks the orbit view from above) with two ring lights
+  const ceil = new THREE.Mesh(new THREE.CircleGeometry(R, 64), mat(0x07080a, 0.9, 0.1));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H - 0.15; scene.add(ceil);
+  [14, 26].forEach(r => {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 6, 128), new THREE.MeshBasicMaterial({ color: 0xcfc6b0, transparent: true, opacity: 0.55, toneMapped: false }));
+    t.rotation.x = Math.PI / 2; t.position.y = H - 0.5; scene.add(t);
+  });
+
+  // Backdrop wall behind the curved console
+  const bw = mk(new THREE.BoxGeometry(44, 14, 0.4), mat(0x15181d, 0.55, 0.5), 0, 7, -17.4, scene, false);
+  bw.castShadow = false;
+  [0.15, 13.85].forEach(y => mk(new THREE.BoxGeometry(44, 0.05, 0.45), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.6, toneMapped: false }), 0, y, -17.35, scene, false));
+})();
 
 // Raised steel platform
 const platformG = grp(0, 0, 0, scene);
 (function buildPlatform() {
-  const slab = mk(new THREE.BoxGeometry(PLATFORM_W, 0.45, PLATFORM_D), mat(0x3a4554, 0.28, 0.82), 0, PLATFORM_Y - 0.22, 0, platformG);
+  const slab = mk(new THREE.BoxGeometry(PLATFORM_W, 0.45, PLATFORM_D), mat(0x30343c, 0.7, 0.3), 0, PLATFORM_Y - 0.22, 0, platformG);
   // Bevel-ish lip
-  mk(new THREE.BoxGeometry(PLATFORM_W + 0.3, 0.08, PLATFORM_D + 0.3), mat(0x2a3340, 0.28, 0.88), 0, PLATFORM_Y + 0.02, 0, platformG, false);
+  mk(new THREE.BoxGeometry(PLATFORM_W + 0.3, 0.08, PLATFORM_D + 0.3), mat(0x23262c, 0.4, 0.7), 0, PLATFORM_Y + 0.02, 0, platformG, false);
   // LED strips along the rim — amber front/back, blue sides
-  const ledA = new THREE.MeshBasicMaterial({ color: 0xf0b429 });
-  const ledB = new THREE.MeshBasicMaterial({ color: 0x4db8ff });
+  const ledA = new THREE.MeshBasicMaterial({ color: 0xb8964f });
+  const ledB = new THREE.MeshBasicMaterial({ color: 0x8c7340 });
   mk(new THREE.BoxGeometry(PLATFORM_W - 0.4, 0.04, 0.05), ledA, 0, PLATFORM_Y + 0.06,  PLATFORM_D/2 - 0.08, platformG, false);
   mk(new THREE.BoxGeometry(PLATFORM_W - 0.4, 0.04, 0.05), ledA, 0, PLATFORM_Y + 0.06, -PLATFORM_D/2 + 0.08, platformG, false);
   mk(new THREE.BoxGeometry(0.05, 0.04, PLATFORM_D - 0.4), ledB,  PLATFORM_W/2 - 0.08, PLATFORM_Y + 0.06, 0, platformG, false);
@@ -772,11 +827,11 @@ const platformG = grp(0, 0, 0, scene);
   let refl;
   if (!SOFT_GL) {
     refl = new Reflector(new THREE.PlaneGeometry(PLATFORM_W - 0.6, PLATFORM_D - 0.6), {
-      clipBias: 0.003, textureWidth: 1024, textureHeight: 1024, color: 0x8899aa,
+      clipBias: 0.003, textureWidth: 1024, textureHeight: 1024, color: 0x6a6f79,
     });
   } else {
     refl = new THREE.Mesh(new THREE.PlaneGeometry(PLATFORM_W - 0.6, PLATFORM_D - 0.6),
-      mat(0x8a97a8, 0.16, 0.92, { envMapIntensity: 0.9 }));
+      mat(0x3c4048, 0.72, 0.25, { envMapIntensity: 0.8 }));
   }
   refl.rotation.x = -Math.PI / 2;
   refl.position.set(0, PLATFORM_Y + 0.035, 0);
@@ -784,29 +839,31 @@ const platformG = grp(0, 0, 0, scene);
   // faint grid overlay
   const gridC = cvs(512, 512), gg = gridC.getContext('2d');
   gg.clearRect(0,0,512,512);
-  gg.strokeStyle = 'rgba(160,190,220,0.22)'; gg.lineWidth = 1;
+  gg.strokeStyle = 'rgba(214,196,160,0.22)'; gg.lineWidth = 1;
   for (let i = 0; i <= 16; i++) { gg.beginPath(); gg.moveTo(i*32,0); gg.lineTo(i*32,512); gg.stroke(); gg.beginPath(); gg.moveTo(0,i*32); gg.lineTo(512,i*32); gg.stroke(); }
-  const gridMat = new THREE.MeshBasicMaterial({ map: ctex(gridC, false), transparent: true, opacity: 0.22, depthWrite: false });
+  const gridMat = new THREE.MeshBasicMaterial({ map: ctex(gridC, false), transparent: true, opacity: 0.10, depthWrite: false });
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(PLATFORM_W - 0.6, PLATFORM_D - 0.6), gridMat);
   grid.rotation.x = -Math.PI / 2;
   grid.position.set(0, PLATFORM_Y + 0.04, 0);
   platformG.add(grid);
 
   // Front stairs
-  const stepMat = mat(0x222833, 0.35, 0.75);
+  const stepMat = mat(0x1a1c21, 0.35, 0.75);
   for (let i = 0; i < 4; i++) {
     const w = 6.5 - i * 0.15;
     mk(new THREE.BoxGeometry(w, 0.16, 0.7), stepMat, 0, 0.1 + i * 0.18, PLATFORM_D/2 + 0.45 + i * 0.55, platformG);
   }
   // Railings
-  const rail = mat(0x8a93a0, 0.3, 0.9);
+  const rail = mat(0x4d525b, 0.3, 0.9);
   [[-PLATFORM_W/2+0.2, 0], [PLATFORM_W/2-0.2, 0]].forEach(([x]) => {
     mk(new THREE.BoxGeometry(0.05, 0.85, PLATFORM_D - 1), rail, x, PLATFORM_Y + 0.5, 0, platformG, false);
   });
 })();
 
 // GVN emblem — original geometric shield, no bat
-const emblem = grp(0, PLATFORM_Y + 4.6, -6.0, scene);
+const EMBLEM_Y = 10.4;
+const emblem = grp(0, EMBLEM_Y, -14.0, scene);
+emblem.scale.setScalar(1.45);
 (function buildEmblem() {
   const sh = new THREE.Shape();
   sh.moveTo(0, 1.25);
@@ -816,7 +873,7 @@ const emblem = grp(0, PLATFORM_Y + 4.6, -6.0, scene);
   sh.bezierCurveTo(-1.0, 0.4, -0.9, 1.1, 0, 1.25);
   const exo = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3 });
   exo.center();
-  const shield = mk(exo, mat(0x16140f, 0.35, 0.7, { emissive: 0x3a2a08, emissiveIntensity: 0.35 }), 0, 0, 0, emblem);
+  const shield = mk(exo, mat(0x2c2618, 0.35, 0.6, { emissive: 0x6a5120, emissiveIntensity: 0.55 }), 0, 0, 0, emblem);
   shield.castShadow = true;
   // GVN letters as a canvas plane on the shield
   const c = cvs(512, 512), g = c.getContext('2d');
@@ -825,23 +882,23 @@ const emblem = grp(0, PLATFORM_Y + 4.6, -6.0, scene);
   g.fillRect(0,0,512,512);
   g.font = '800 140px Cinzel, serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffd56a';
-  g.shadowColor = '#f0b429'; g.shadowBlur = 24;
+  g.fillStyle = '#e0c488';
+  g.shadowColor = '#c9a45c'; g.shadowBlur = 10;
   g.fillText('GVN', 256, 256);
   const letter = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({
     map: ctex(c), transparent: true, side: THREE.DoubleSide, depthWrite: false,
   }));
   letter.position.z = 0.12;
   emblem.add(letter);
-  const glow = new THREE.PointLight(0xf0b429, 2.2, 10, 2);
+  const glow = new THREE.PointLight(0xe3c488, 1.3, 10, 2);
   glow.position.set(0, 0, 0.6);
   emblem.add(glow);
 })();
 
-// Lighting
-const hemi = new THREE.HemisphereLight(0xc5d8f0, 0x2a241c, 1.15);
+// Lighting: cool studio key, warm accents, soft fills
+const hemi = new THREE.HemisphereLight(0xaab4c6, 0x1a1d23, 0.95);
 scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xe8f0ff, 2.1);
+const moon = new THREE.DirectionalLight(0xdfe6f2, 1.5);
 moon.position.set(-10, 22, 12);
 moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048);
@@ -850,39 +907,36 @@ moon.shadow.camera.left = -24; moon.shadow.camera.right = 24;
 moon.shadow.camera.top = 20; moon.shadow.camera.bottom = -20;
 moon.shadow.bias = -0.0004;
 scene.add(moon);
-// Light shaft from a ceiling opening
-const shaft = new THREE.SpotLight(0xb9d4f0, 18, 40, Math.PI / 8, 0.6, 1.2);
-shaft.position.set(2, 20, 4);
-shaft.target.position.set(0, 0, -2);
+// soft warm downlight over the platform
+const shaft = new THREE.SpotLight(0xffe2b0, 7, 60, Math.PI / 5, 0.9, 1.1);
+shaft.position.set(0, 22, 6);
+shaft.target.position.set(0, 0, -1);
 scene.add(shaft); scene.add(shaft.target);
 shaft.castShadow = false;
 
 function addLamp(x, y, z, color, intensity, dist) {
-  const g = grp(x, y, z, scene);
-  mk(new THREE.CylinderGeometry(0.12, 0.18, 0.15, 16), mat(0x1a1e24, 0.4, 0.8), 0, 0.15, 0, g, false);
-  const bulb = mk(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color }), 0, 0, 0, g, false);
   const pl = new THREE.PointLight(color, intensity, dist, 2);
-  pl.position.set(0, -0.15, 0);
-  g.add(pl);
-  return g;
+  pl.position.set(x, y, z);
+  scene.add(pl);
+  return pl;
 }
-addLamp(-8, 6.8, 4, 0xf0b429, 6.0, 16);
-addLamp( 8, 6.8, 4, 0xf0b429, 6.0, 16);
-addLamp( 0, 6.6,-8, 0x4db8ff, 7.0, 18);
-addLamp(-10, 5.4, -4, 0x4db8ff, 4.0, 12);
-addLamp( 10, 5.4, -4, 0x4db8ff, 4.0, 12);
-addLamp( 0, 5.2,  9, 0xf0b429, 4.0, 12);
+addLamp(-8, 6.8, 4, 0xffe3b8, 3.2, 18);
+addLamp( 8, 6.8, 4, 0xffe3b8, 3.2, 18);
+addLamp( 0, 6.6,-8, 0xb9cbe8, 4.0, 18);
+addLamp(-10, 5.4, -4, 0xb9cbe8, 2.2, 14);
+addLamp( 10, 5.4, -4, 0xb9cbe8, 2.2, 14);
+addLamp( 0, 5.2,  9, 0xffe3b8, 2.4, 14);
 // fill so SwiftShader (no nice shadows) still reads
-scene.add(new THREE.AmbientLight(0x4a5568, 0.75));
-// Per-station pools of light — the Batcave is dark, but every desk is readable
+scene.add(new THREE.AmbientLight(0x454c59, 0.95));
+// Per-station pools of light so every desk is readable
 BOT_IDS.forEach(id => {
   const m = BOTS[id];
-  const l = new THREE.PointLight(0xfff2d6, 2.6, 6.2, 1.8);
+  const l = new THREE.PointLight(0xfff2d6, 2.3, 6.2, 1.8);
   l.position.set(m.x, PLATFORM_Y + 2.55, m.z);
   scene.add(l);
 });
 // Wash from the main console toward the platform
-const wash = new THREE.SpotLight(0x9ecfff, 28, 40, Math.PI / 5, 0.55, 1.1);
+const wash = new THREE.SpotLight(0xc3d3ec, 4, 44, Math.PI / 3.2, 1, 1.1);
 wash.position.set(0, PLATFORM_Y + 7.2, -12);
 wash.target.position.set(0, PLATFORM_Y, 2);
 scene.add(wash); scene.add(wash.target);
@@ -896,12 +950,12 @@ const STATIONS = {};    // id -> group
 const HOLOS = [];       // floating holographic panels { mesh, canvas, ctx, tex, zone, t0 }
 
 function drawScreenChrome(ctx, w, h, title, accent, subtitle) {
-  ctx.fillStyle = '#070a10';
+  ctx.fillStyle = '#0a0b0e';
   ctx.fillRect(0, 0, w, h);
   // top bar
   const grd = ctx.createLinearGradient(0, 0, w, 0);
   grd.addColorStop(0, accent); grd.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = '#0d121c';
+  ctx.fillStyle = '#12141a';
   ctx.fillRect(0, 0, w, 36);
   ctx.fillStyle = grd;
   ctx.fillRect(0, 0, 6, 36);
@@ -910,7 +964,7 @@ function drawScreenChrome(ctx, w, h, title, accent, subtitle) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(title, 16, 18);
   if (subtitle) {
-    ctx.fillStyle = '#8b96ad';
+    ctx.fillStyle = '#8d95a3';
     ctx.font = '400 12px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(subtitle, w - 14, 18);
@@ -935,20 +989,20 @@ function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
 }
 
 function emptyScreen(ctx, w, h, l1, l2) {
-  ctx.fillStyle = '#8b96ad';
+  ctx.fillStyle = '#8d95a3';
   ctx.font = '500 22px "IBM Plex Sans", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(l1, w/2, h/2 - 10);
   if (l2) {
     ctx.font = '400 14px "IBM Plex Sans", sans-serif';
-    ctx.fillStyle = '#66728f';
+    ctx.fillStyle = '#6f7581';
     ctx.fillText(l2, w/2, h/2 + 16);
   }
 }
 
 function paintCeo(S) {
   const { ctx: c, w, h } = S;
-  drawScreenChrome(c, w, h, 'MISSION STAGES', '#f0b429', data.mission ? data.mission.stage : '');
+  drawScreenChrome(c, w, h, 'MISSION STAGES', '#c9a45c', data.mission ? data.mission.stage : '');
   const stages = (data.mission && data.mission.stages && data.mission.stages.length) ? data.mission.stages : [];
   if (!data.mission || !stages.length) { emptyScreen(c, w, h, 'No mission running', 'The team is standing by'); return; }
   const current = data.mission.stage;
@@ -958,13 +1012,13 @@ function paintCeo(S) {
     const on = st === current;
     c.fillStyle = on ? 'rgba(240,180,41,0.16)' : 'rgba(255,255,255,0.03)';
     c.fillRect(18, y - 18, w - 36, 40);
-    c.fillStyle = on ? '#f0b429' : '#3a4254';
+    c.fillStyle = on ? '#c9a45c' : '#3a4254';
     c.beginPath(); c.arc(40, y + 2, 7, 0, Math.PI*2); c.fill();
     if (i < stages.length - 1) {
       c.fillStyle = '#2a3140';
       c.fillRect(39, y + 12, 2, gap - 22);
     }
-    c.fillStyle = on ? '#ffe9a8' : '#c5cde0';
+    c.fillStyle = on ? '#e6d3a3' : '#c4c8d1';
     c.font = (on ? '600 ' : '500 ') + '18px "IBM Plex Sans", sans-serif';
     c.textAlign = 'left'; c.textBaseline = 'middle';
     c.fillText(st.toUpperCase(), 62, y + 2);
@@ -974,20 +1028,20 @@ function paintCeo(S) {
 function paintAtlas(S) {
   const { ctx: c, w, h } = S;
   const src = data.board.sources;
-  drawScreenChrome(c, w, h, 'SOURCES', '#4fa3ff', src.length ? src.length + ' found' : '');
+  drawScreenChrome(c, w, h, 'SOURCES', '#7ea6d6', src.length ? src.length + ' found' : '');
   if (!src.length) { emptyScreen(c, w, h, 'No sources yet', 'Atlas is waiting for the first search'); return; }
   c.font = '500 15px "IBM Plex Sans", sans-serif';
   let y = 52;
   src.forEach((s, i) => {
     if (y > h - 30) return;
-    c.fillStyle = s.verified ? '#34d399' : '#66728f';
+    c.fillStyle = s.verified ? '#4cc38a' : '#6f7581';
     c.font = '700 16px "IBM Plex Sans", sans-serif';
     c.textAlign = 'left'; c.textBaseline = 'top';
     c.fillText(s.verified ? '✓' : '○', 16, y);
-    c.fillStyle = '#e8eef7';
+    c.fillStyle = '#eceef2';
     c.font = '500 14px "IBM Plex Sans", sans-serif';
     y = wrapText(c, s.headline, 38, y, w - 56, 18, 2) + 2;
-    c.fillStyle = '#8b96ad';
+    c.fillStyle = '#8d95a3';
     c.font = '400 11px "IBM Plex Mono", monospace';
     c.fillText((s.site || '') + (s.date ? '  ·  ' + s.date : ''), 38, y);
     y += 22;
@@ -997,13 +1051,13 @@ function paintAtlas(S) {
 function paintVemisis(S) {
   const { ctx: c, w, h } = S;
   const rk = data.board.ranking;
-  drawScreenChrome(c, w, h, 'STORY RANKING', '#86efac', rk.length ? rk.length + ' stories' : '');
+  drawScreenChrome(c, w, h, 'STORY RANKING', '#7fb99a', rk.length ? rk.length + ' stories' : '');
   if (!rk.length) { emptyScreen(c, w, h, 'No ranking yet', 'vemisis will score the stories'); return; }
   const max = Math.max(100, ...rk.map(r => r.score));
   let y = 56;
   rk.forEach((r, i) => {
     if (y > h - 36) return;
-    c.fillStyle = '#e8eef7';
+    c.fillStyle = '#eceef2';
     c.font = '500 13px "IBM Plex Sans", sans-serif';
     c.textAlign = 'left'; c.textBaseline = 'top';
     const label = (i+1) + '. ' + r.story;
@@ -1014,10 +1068,10 @@ function paintVemisis(S) {
     c.fillStyle = 'rgba(255,255,255,0.06)';
     c.fillRect(18, y, w - 80, 10);
     const grd = c.createLinearGradient(18, 0, 18+bw, 0);
-    grd.addColorStop(0, '#4ade80'); grd.addColorStop(1, '#f0b429');
+    grd.addColorStop(0, '#7fb99a'); grd.addColorStop(1, '#c9a45c');
     c.fillStyle = grd;
     c.fillRect(18, y, bw, 10);
-    c.fillStyle = '#f0b429';
+    c.fillStyle = '#c9a45c';
     c.font = '600 12px "IBM Plex Mono", monospace';
     c.textAlign = 'right';
     c.fillText(String(Math.round(r.score)), w - 16, y - 2);
@@ -1029,9 +1083,9 @@ function paintForge(S) {
   const { ctx: c, w, h } = S;
   const d = data.board.draft;
   const n = wordCount(d);
-  drawScreenChrome(c, w, h, 'SCRIPT', '#4ade80', n ? n + (n===1?' word':' words') : '');
+  drawScreenChrome(c, w, h, 'SCRIPT', '#7fb99a', n ? n + (n===1?' word':' words') : '');
   if (!d.trim()) { emptyScreen(c, w, h, 'No draft yet', 'Forge will start writing soon'); return; }
-  c.fillStyle = '#d5dce8';
+  c.fillStyle = '#d3d7df';
   c.font = '400 14px "IBM Plex Sans", sans-serif';
   c.textAlign = 'left'; c.textBaseline = 'top';
   // honour existing newlines
@@ -1047,16 +1101,16 @@ function paintForge(S) {
 function paintVickie(S) {
   const { ctx: c, w, h } = S;
   const ck = data.board.checks;
-  drawScreenChrome(c, w, h, 'REVIEW CHECKS', '#94a3b8', ck.length ? ck.length + ' rules' : '');
+  drawScreenChrome(c, w, h, 'REVIEW CHECKS', '#8f98a8', ck.length ? ck.length + ' rules' : '');
   if (!ck.length) { emptyScreen(c, w, h, 'No checks yet', 'Vickie will review the draft'); return; }
   let y = 56;
   ck.forEach(ch => {
     if (y > h - 28) return;
-    c.fillStyle = ch.pass ? '#34d399' : '#ff6b6b';
+    c.fillStyle = ch.pass ? '#4cc38a' : '#e5675f';
     c.font = '700 18px "IBM Plex Sans", sans-serif';
     c.textAlign = 'left'; c.textBaseline = 'top';
     c.fillText(ch.pass ? '✓' : '✗', 18, y);
-    c.fillStyle = '#e8eef7';
+    c.fillStyle = '#eceef2';
     c.font = '500 15px "IBM Plex Sans", sans-serif';
     c.fillText(ch.rule, 46, y + 2);
     y += 32;
@@ -1068,7 +1122,7 @@ function paintGeneric(S, botId) {
   const meta = BOTS[botId];
   const b = hq.bots[botId] || {};
   const accent = meta.accent;
-  drawScreenChrome(c, w, h, (meta.name || botId).toUpperCase(), accent, b.state || '');
+  drawScreenChrome(c, w, h, (meta.name || botId).toUpperCase(), accent, (b.state || '') + (b.lastUpdate ? '  ·  ' + relTime(tms(b.lastUpdate)) : ''));
   const hasMetrics = b.metrics && Object.keys(b.metrics).length > 0;
   const hasTask = !!(b.task && b.task.trim());
   const msg = b.message || 'No report yet';
@@ -1078,20 +1132,20 @@ function paintGeneric(S, botId) {
   }
   c.textAlign = 'left'; c.textBaseline = 'top';
   let y = 56;
-  c.fillStyle = '#8b96ad';
+  c.fillStyle = '#8d95a3';
   c.font = '500 11px "IBM Plex Sans", sans-serif';
   c.fillText('TASK', 20, y); y += 18;
-  c.fillStyle = '#e8eef7';
+  c.fillStyle = '#eceef2';
   c.font = '500 16px "IBM Plex Sans", sans-serif';
   y = wrapText(c, hasTask ? b.task : '—', 20, y, w - 40, 22, 3) + 10;
-  c.fillStyle = '#8b96ad';
+  c.fillStyle = '#8d95a3';
   c.font = '500 11px "IBM Plex Sans", sans-serif';
   c.fillText('STATUS', 20, y); y += 18;
-  c.fillStyle = '#d5dce8';
+  c.fillStyle = '#d3d7df';
   c.font = '400 15px "IBM Plex Sans", sans-serif';
   y = wrapText(c, msg, 20, y, w - 40, 20, 4) + 12;
   if (hasMetrics) {
-    c.fillStyle = '#8b96ad';
+    c.fillStyle = '#8d95a3';
     c.font = '500 11px "IBM Plex Sans", sans-serif';
     c.fillText('METRICS', 20, y); y += 18;
     // Prefer meaningful keys; skip sourceFile paths
@@ -1100,10 +1154,10 @@ function paintGeneric(S, botId) {
       if (skip.has(k) || y > h - 22) return;
       const v = b.metrics[k];
       if (v && typeof v === 'object') return;
-      c.fillStyle = '#9db0c8';
+      c.fillStyle = '#a6abb6';
       c.font = '400 12px "IBM Plex Mono", monospace';
       c.fillText(k, 20, y);
-      c.fillStyle = '#ffe9a8';
+      c.fillStyle = '#e6d3a3';
       c.textAlign = 'right';
       const vs = String(v);
       c.fillText(vs.length > 42 ? vs.slice(0, 40) + '…' : vs, w - 20, y);
@@ -1120,7 +1174,7 @@ const PAINTERS = {
 function makeMonitor(parent, w, h, localPos, localRot, botId) {
   const c = cvs(w, h);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#070a10'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = '#0a0b0e'; ctx.fillRect(0,0,w,h);
   const tex = ctex(c);
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1.28 * (w/h > 1.4 ? 1.35 : 1.15), 1.28 * (w/h > 1.4 ? 1.35 : 1.15) * (h/w)),
@@ -1211,10 +1265,10 @@ function buildStation(id) {
   ngx.fillStyle = '#0b0e14'; ngx.fillRect(0,0,512,96);
   ngx.fillStyle = meta.accent; ngx.fillRect(0,0,8,96);
   ngx.font = '600 36px "IBM Plex Sans", sans-serif';
-  ngx.fillStyle = '#e8eef7'; ngx.textBaseline = 'middle';
+  ngx.fillStyle = '#eceef2'; ngx.textBaseline = 'middle';
   ngx.fillText(meta.name, 28, 40);
   ngx.font = '500 22px "IBM Plex Sans", sans-serif';
-  ngx.fillStyle = '#8b96ad';
+  ngx.fillStyle = '#8d95a3';
   ngx.fillText(ZONES[meta.zone].label.toUpperCase(), 28, 72);
   const ntex = ctex(nc);
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.16), new THREE.MeshBasicMaterial({ map: ntex }));
@@ -1252,16 +1306,17 @@ BOT_IDS.forEach(buildStation);
     const list = groups[z];
     const cx = list.reduce((s, b) => s + b.x, 0) / list.length;
     const cz = list.reduce((s, b) => s + b.z, 0) / list.length;
+    if (cz < -5.5 && Math.abs(cx) < 9) return; // back-row zones would sit in front of the main console
     const c = cvs(512, 128), g = c.getContext('2d');
     g.clearRect(0,0,512,128);
-    g.font = '700 64px Cinzel, serif';
+    g.font = '500 52px "IBM Plex Sans", sans-serif';
+    setLetterSpacing(g, '10px');
     g.fillStyle = ZONES[z].color;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = ZONES[z].color; g.shadowBlur = 16;
     g.fillText(ZONES[z].label.toUpperCase(), 256, 64);
     const tex = ctex(c);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({
-      map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, opacity: 0.85,
     }));
     mesh.position.set(cx, PLATFORM_Y + 3.15, cz);
     scene.add(mesh);
@@ -1272,21 +1327,19 @@ BOT_IDS.forEach(buildStation);
 // Floating holographic zone-summary panels
 (function holoPanels() {
   const placements = [
-    { zone: 'command',      x:  3.8,  y: 3.6, z: -8.2 },
     { zone: 'content',      x:-14.2,  y: 3.4, z:  1.4 },
     { zone: 'intelligence', x:-14.2,  y: 3.4, z: -5.2 },
     { zone: 'news',         x:-14.2,  y: 3.4, z:  7.6 },
     { zone: 'clients',      x: 14.2,  y: 3.5, z:  2.6 },
     { zone: 'product',      x: 14.2,  y: 3.4, z: -6.6 },
-    { zone: 'finance',      x:  8.0,  y: 3.4, z: -8.6 },
-    { zone: 'ops',          x: -1.0,  y: 3.4, z: -8.8 },
   ];
+  // (command / finance / ops sit in front of the main console; the console already lists them)
   placements.forEach((p, i) => {
-    const c = cvs(512, 320), ctx = c.getContext('2d');
+    const c = cvs(640, 400), ctx = c.getContext('2d');
     const tex = ctex(c);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.06), new THREE.MeshBasicMaterial({
-      map: tex, transparent: true, opacity: 0.88, side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      map: tex, transparent: true, opacity: 0.96, side: THREE.DoubleSide,
+      depthWrite: false, toneMapped: false,
     }));
     mesh.position.set(p.x, PLATFORM_Y + p.y, p.z);
     mesh.rotation.y = p.x > 0 ? -0.4 : (p.x < 0 ? 0.4 : 0);
@@ -1298,28 +1351,39 @@ BOT_IDS.forEach(buildStation);
 function paintHolo(H) {
   const { ctx: c, canvas, zone } = H;
   const w = canvas.width, h = canvas.height;
-  c.clearRect(0,0,w,h);
+  c.clearRect(0, 0, w, h);
   const col = ZONES[zone].color;
-  c.strokeStyle = col; c.globalAlpha = 0.7; c.lineWidth = 3; c.strokeRect(8, 8, w-16, h-16);
-  c.globalAlpha = 1;
-  c.fillStyle = col;
-  c.font = '700 28px Cinzel, serif';
+  c.fillStyle = 'rgba(9,10,13,.9)'; roundRect(c, 2, 2, w - 4, h - 4, 18); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 2; roundRect(c, 2, 2, w - 4, h - 4, 18); c.stroke();
+  c.fillStyle = col; c.fillRect(2, 26, 5, 34);
   c.textAlign = 'left'; c.textBaseline = 'top';
-  c.fillText(ZONES[zone].label.toUpperCase(), 24, 22);
+  c.font = '600 26px "IBM Plex Sans", sans-serif';
+  setLetterSpacing(c, '5px');
+  c.fillText(ZONES[zone].label.toUpperCase(), 28, 30);
+  setLetterSpacing(c, '0px');
   const members = BOT_IDS.filter(id => BOTS[id].zone === zone);
-  let y = 68;
+  const rowH = Math.min(92, (h - 96) / members.length);
+  let y = 84;
   members.forEach(id => {
     const b = hq.bots[id];
-    c.fillStyle = STATE_COL[b.state] || '#8a97b3';
-    c.beginPath(); c.arc(34, y + 10, 6, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#e8eef7';
-    c.font = '500 22px "IBM Plex Sans", sans-serif';
-    c.fillText(b.name, 52, y);
-    c.fillStyle = '#9db0c8';
-    c.font = '400 16px "IBM Plex Sans", sans-serif';
+    const stale = isStale(tms(b.lastUpdate));
+    c.globalAlpha = stale ? 0.5 : 1;
+    c.fillStyle = STATE_COL[b.state] || '#8d95a3';
+    c.beginPath(); c.arc(38, y + 14, 7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#eceef2';
+    c.font = '600 26px "IBM Plex Sans", sans-serif';
+    c.fillText(fitText(c, shortName(id), w - 240), 58, y);
+    c.fillStyle = '#8d95a3';
+    c.font = '500 20px "IBM Plex Mono", monospace';
+    c.textAlign = 'right';
+    c.fillText(relTime(tms(b.lastUpdate)), w - 28, y + 5);
+    c.textAlign = 'left';
+    c.fillStyle = '#a6abb6';
+    c.font = '400 22px "IBM Plex Sans", sans-serif';
     const line = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
-    c.fillText(line.length > 40 ? line.slice(0, 38) + '…' : line, 52, y + 24);
-    y += 56;
+    c.fillText(fitText(c, line, w - 86), 58, y + 34);
+    c.globalAlpha = 1;
+    y += rowH;
   });
   H.tex.needsUpdate = true;
 }
@@ -1352,7 +1416,7 @@ TV.tex.center.set(0.5, 0.5);
   );
   frame.position.copy(screen.position);
   scene.add(frame);
-  const led = new THREE.MeshBasicMaterial({ color: 0xf0b429 });
+  const led = new THREE.MeshBasicMaterial({ color: 0xc9a45c });
   for (let i = 0; i < 11; i++) {
     const a = thetaStart + (i / 10) * theta;
     const lx = Math.sin(a) * (R + 0.18);
@@ -1361,110 +1425,99 @@ TV.tex.center.set(0.5, 0.5);
   }
 })();
 
+function missionLastMs() {
+  let t = 0;
+  (data.events || []).forEach(e => { t = Math.max(t, tms(e.time)); });
+  return t || tms(data.updatedAt);
+}
 function paintTV() {
   const c = TV.ctx, w = TV.w, h = TV.h;
-  c.fillStyle = '#06080e'; c.fillRect(0,0,w,h);
-  // three columns
-  const cols = [0, w/3, 2*w/3], cw = w/3;
-  // left: mission counts
-  c.fillStyle = '#f0b429';
-  c.font = '700 28px Cinzel, serif';
-  c.textAlign = 'left'; c.textBaseline = 'top';
-  c.fillText('MISSION', 48, 32);
-  const m = data.mission;
-  c.fillStyle = '#e8eef7';
-  c.font = '500 26px "IBM Plex Sans", sans-serif';
-  if (!m) {
-    c.fillStyle = '#8b96ad';
-    c.fillText('No mission running', 48, 80);
-  } else {
-    c.fillText(m.title.length > 42 ? m.title.slice(0, 40) + '…' : m.title, 48, 78);
-    c.fillStyle = '#8b96ad';
-    c.font = '400 18px "IBM Plex Sans", sans-serif';
-    c.fillText('Stage  ·  ' + (m.stage || '—'), 48, 116);
-  }
+  const SANS = '"IBM Plex Sans", sans-serif', MONO = '"IBM Plex Mono", monospace';
+  c.fillStyle = '#08090c'; c.fillRect(0, 0, w, h);
+  c.textBaseline = 'top'; c.textAlign = 'left';
+  const head = (label, x) => {
+    c.fillStyle = '#c9a45c'; c.font = '600 28px ' + SANS;
+    setLetterSpacing(c, '6px'); c.fillText(label, x, 44); setLetterSpacing(c, '0px');
+  };
+  c.fillStyle = 'rgba(255,255,255,.07)';
+  c.fillRect(780, 44, 2, h - 88); c.fillRect(1400, 44, 2, h - 88);
+
+  // ---- left: mission ----
+  const m = data.mission, last = missionLastMs(), stale = isStale(last);
+  head('MISSION', 64);
+  c.fillStyle = m ? '#eceef2' : '#8d95a3';
+  c.font = '500 38px ' + SANS;
+  let y = 104;
+  if (!m) { c.fillText('No mission running', 64, y); y += 54; }
+  else y = wrapText(c, m.title || 'Untitled mission', 64, y, 676, 48, 2) + 16;
+  c.fillStyle = '#a6abb6'; c.font = '400 28px ' + SANS;
+  const closed = m && missionClosed();
+  c.fillText(m ? ((closed ? 'Closed' : 'Stage · ' + (m.stage || '—')) + '  ·  updated ' + relTime(last)) : 'All stations standing by', 64, y + 4);
   const counts = data.board.counts;
   const verified = data.board.sources.filter(s => s.verified).length;
   const tiles = [
-    { l: 'RUN TIME', v: m ? fmtDur(counts.runtime) : '—', col: '#4db8ff' },
-    { l: 'HANDOFFS', v: m ? String(counts.handoffs) : '—', col: '#4ade80' },
-    { l: 'REJECTS',  v: m ? String(counts.rejects)  : '—', col: '#ff6b6b' },
-    { l: 'VERIFIED', v: data.board.sources.length ? String(verified) : '—', col: '#f0b429' },
+    { l: 'RUN TIME', v: m ? fmtDur(counts.runtime) : '—' },
+    { l: 'HANDOFFS', v: m ? String(counts.handoffs) : '—' },
+    { l: 'REJECTS',  v: m ? String(counts.rejects)  : '—' },
+    { l: 'VERIFIED', v: data.board.sources.length ? String(verified) : '—' },
   ];
   tiles.forEach((t, i) => {
-    const x = 48 + (i % 2) * 300, y = 180 + Math.floor(i / 2) * 200;
-    c.fillStyle = 'rgba(255,255,255,0.04)';
-    c.fillRect(x, y, 280, 170);
-    c.fillStyle = '#8b96ad';
-    c.font = '600 16px "IBM Plex Sans", sans-serif';
-    c.fillText(t.l, x + 20, y + 22);
-    c.fillStyle = t.col;
-    c.font = '600 58px "IBM Plex Mono", monospace';
-    c.fillText(t.v, x + 20, y + 64);
+    const x = 64 + (i % 2) * 346, ty = 316 + Math.floor(i / 2) * 206, tw = 330, th = 190;
+    c.fillStyle = 'rgba(255,255,255,.04)'; roundRect(c, x, ty, tw, th, 14); c.fill();
+    c.fillStyle = '#8d95a3'; c.font = '600 22px ' + SANS;
+    setLetterSpacing(c, '3px'); c.fillText(t.l, x + 24, ty + 26); setLetterSpacing(c, '0px');
+    let fs = 64; c.font = '500 ' + fs + 'px ' + MONO;
+    while (c.measureText(t.v).width > tw - 48 && fs > 24) { fs -= 2; c.font = '500 ' + fs + 'px ' + MONO; }
+    c.fillStyle = stale ? '#a6abb6' : '#eceef2';
+    c.fillText(t.v, x + 24, ty + 84);
   });
+  c.fillStyle = '#6f7581'; c.font = '400 22px ' + SANS;
+  c.fillText(m ? 'Last mission update  ' + fmtFull(last) : '', 64, h - 76);
 
-  // centre: activity chart from real events
-  c.save();
-  c.beginPath(); c.rect(cw, 0, cw, h); c.clip();
-  c.fillStyle = '#f0b429';
-  c.font = '700 28px Cinzel, serif';
-  c.textAlign = 'left';
-  c.fillText('ACTIVITY', cw + 40, 32);
+  // ---- centre: activity from real events ----
+  head('ACTIVITY', 836);
   const evs = [];
   data.events.forEach(e => evs.push({ t: tms(e.time), s: e.state }));
   (hq.feed || []).forEach(e => evs.push({ t: tms(e.time), s: e.state }));
   evs.sort((a, b) => a.t - b.t);
   if (!evs.length) {
-    c.fillStyle = '#8b96ad';
-    c.font = '500 22px "IBM Plex Sans", sans-serif';
-    c.fillText('No activity yet', cw + 40, h/2);
+    c.fillStyle = '#8d95a3'; c.font = '500 30px ' + SANS;
+    c.fillText('No activity yet', 836, 120);
   } else {
-    const t0 = evs[0].t, t1 = evs[evs.length-1].t || t0+1;
-    const span = Math.max(60_000, t1 - t0);
-    const buckets = 24;
-    const countsB = new Array(buckets).fill(0);
-    evs.forEach(e => {
-      const k = Math.min(buckets-1, Math.floor(((e.t - t0) / span) * buckets));
-      if (k >= 0) countsB[k]++;
-    });
-    const mx = Math.max(1, ...countsB);
-    const bx = cw + 50, by = h - 80, bw = cw - 100, bh = h - 200;
-    countsB.forEach((n, i) => {
-      const barH = (n / mx) * bh;
-      const x = bx + i * (bw / buckets);
-      c.fillStyle = n ? '#4db8ff' : 'rgba(255,255,255,0.04)';
-      c.globalAlpha = 0.85;
-      c.fillRect(x + 4, by - barH, (bw / buckets) - 8, barH);
+    const t0 = evs[0].t, t1 = evs[evs.length - 1].t || t0 + 1;
+    const span = Math.max(60000, t1 - t0), buckets = 24, cb = new Array(buckets).fill(0);
+    evs.forEach(e => { const k = Math.min(buckets - 1, Math.floor(((e.t - t0) / span) * buckets)); if (k >= 0) cb[k]++; });
+    const mx = Math.max(1, ...cb), bx = 836, bw = 528, by = h - 140, bh = h - 300, step = bw / buckets;
+    c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(bx, by + 6, bw, 2);
+    cb.forEach((n, i) => {
+      const bhh = n ? Math.max(6, (n / mx) * bh) : 0;
+      c.fillStyle = n ? '#7ea6d6' : 'rgba(255,255,255,.05)';
+      c.globalAlpha = n ? 0.9 : 1;
+      c.fillRect(bx + i * step + 3, n ? by - bhh : by - 3, step - 6, n ? bhh : 3);
     });
     c.globalAlpha = 1;
-    c.fillStyle = '#8b96ad';
-    c.font = '400 14px "IBM Plex Sans", sans-serif';
-    c.fillText(evs.length + ' events  ·  real timeline', bx, by + 24);
+    c.fillStyle = '#8d95a3'; c.font = '500 22px ' + MONO;
+    c.fillText(dayLblFmt.format(new Date(t0)), bx, by + 30);
+    c.textAlign = 'right'; c.fillText(dayLblFmt.format(new Date(t1)), bx + bw, by + 30);
+    c.textAlign = 'left'; c.fillStyle = '#6f7581'; c.font = '400 22px ' + SANS;
+    c.fillText(evs.length + ' recorded events, real timeline', bx, 108);
   }
-  c.restore();
 
-  // right: HQ bot grid
-  c.fillStyle = '#f0b429';
-  c.font = '700 28px Cinzel, serif';
-  c.textAlign = 'left';
-  c.fillText('STATIONS', 2*cw + 40, 32);
-  const cellW = (cw - 70) / 2, cellH = 96;
+  // ---- right: stations ----
+  head('STATIONS', 1456);
+  const rowH = 58;
   BOT_IDS.forEach((id, i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const x = 2*cw + 36 + col * (cellW + 10);
-    const y = 80 + row * (cellH + 10);
-    const b = hq.bots[id];
-    c.fillStyle = 'rgba(255,255,255,0.04)';
-    c.fillRect(x, y, cellW, cellH);
-    c.fillStyle = STATE_COL[b.state] || '#8a97b3';
-    c.beginPath(); c.arc(x + 22, y + 28, 8, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#e8eef7';
-    c.font = '600 18px "IBM Plex Sans", sans-serif';
-    c.fillText(b.name.length > 22 ? b.name.slice(0, 20)+'…' : b.name, x + 40, y + 18);
-    c.fillStyle = '#9db0c8';
-    c.font = '400 14px "IBM Plex Sans", sans-serif';
-    const line = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
-    c.fillText(line.length > 32 ? line.slice(0, 30)+'…' : line, x + 40, y + 48);
+    const x = 1456, ry = 100 + i * rowH, b = hq.bots[id], st = isStale(tms(b.lastUpdate));
+    c.globalAlpha = st ? 0.45 : 1;
+    c.fillStyle = STATE_COL[b.state] || '#8d95a3';
+    c.beginPath(); c.arc(x + 9, ry + 20, 7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#eceef2'; c.font = '600 25px ' + SANS;
+    c.fillText(fitText(c, shortName(id), 270), x + 32, ry + 3);
+    c.fillStyle = '#a6abb6'; c.font = '400 19px ' + SANS;
+    c.fillText(fitText(c, (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet'), 400), x + 32, ry + 32);
+    c.fillStyle = '#8d95a3'; c.font = '500 19px ' + MONO; c.textAlign = 'right';
+    c.fillText(relTime(tms(b.lastUpdate)), x + 520, ry + 6);
+    c.textAlign = 'left'; c.globalAlpha = 1;
   });
   TV.tex.needsUpdate = true;
 }
@@ -1511,7 +1564,7 @@ function refreshScreens(force) {
     mk(new THREE.BoxGeometry(0.7, 3.4, 0.7), mat(0x14181f, 0.4, 0.6), 0, 1.7, 0, sg);
     for (let r = 0; r < 10; r++) {
       const on = ((s + r) % 3) !== 0;
-      const col = on ? (r % 2 ? 0x34d399 : 0x4db8ff) : 0x1a2030;
+      const col = on ? (r % 2 ? 0x3d9b73 : 0x5f84b0) : 0x1a1e26;
       const led = mk(new THREE.BoxGeometry(0.5, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: col }), 0, 0.4 + r * 0.28, 0.37, sg, false);
       led.userData.blink = on ? 0.4 + (s+r)*0.17 : 0;
     }
@@ -1683,7 +1736,7 @@ function createGlbPerson(id, bodyData, animData, opts) {
   const lArm = findBone(root, ['LeftArm', 'LeftShoulder', 'upper_arm.L', 'UpperArm.L', 'Shoulder.L']);
   const rArm = findBone(root, ['RightArm', 'RightShoulder', 'upper_arm.R', 'UpperArm.R', 'Shoulder.R']);
   const rHand = findBone(root, ['RightHand', 'RightWrist', 'hand.R', 'Wrist.R', 'Hand.R']);
-  const tablet = makeTablet(0x4db8ff);
+  const tablet = makeTablet(0x7ea6d6);
   if (rHand) {
     // Quaternius Wrist.R faces along +Y of the bone; sit the tablet in the palm.
     tablet.rotation.set(Math.PI / 2, 0, 0);
@@ -1787,7 +1840,7 @@ function createProceduralPerson(id) {
   }
   const lLeg = leg(-1), rLeg = leg(1);
 
-  const tablet = makeTablet(0x4db8ff);
+  const tablet = makeTablet(0x7ea6d6);
   rArm.hand.add(tablet);
   tablet.rotation.set(-Math.PI/2, 0, 0);
   tablet.position.set(0, 0, 0.06);
@@ -2055,6 +2108,8 @@ function focusBot(id) {
   cam.y = Math.max(cam.y, PLATFORM_Y + 1.4);
   flyTo(cam, tgt, 1.6);
   $('card').classList.add('show');
+  document.body.classList.add('focus');
+  document.body.classList.remove('sheet-open'); syncTabs();
   renderCard();
   document.querySelectorAll('.trow').forEach(el => el.classList.toggle('on', el.dataset.bot === id));
   markPeople();
@@ -2062,6 +2117,7 @@ function focusBot(id) {
 function exitFocus() {
   if (!focused && !fly) return;
   $('card').classList.remove('show');
+  document.body.classList.remove('focus');
   focused = null;
   document.querySelectorAll('.trow').forEach(el => el.classList.remove('on'));
   markPeople();
@@ -2096,6 +2152,9 @@ renderer.domElement.addEventListener('pointerup', e => {
 function fitStage() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / Math.max(1, h);
+  // keep the scene centred in the space left of the side panel on desktop
+  const sideW = w > 980 ? 400 : (w > 640 ? 348 : 0);
+  if (sideW) camera.setViewOffset(w, h, sideW / 2, 0, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PR));
   renderer.setSize(w, h);
@@ -2108,59 +2167,135 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', fitS
 /* =====================================================================
    HUD
    ===================================================================== */
+function botIsFresh(id) { return !isStale(tms(hq.bots[id].lastUpdate)); }
+function missionClosed() {
+  return !!(data.mission && data.agents.chief.state === 'done' && CONTENT_KEYS.every(k => data.agents[k].state === 'done' || data.agents[k].state === 'idle'));
+}
+// Only fresh reports count towards the overall status; stale "working/waiting" is old news, not a live signal.
 function statusKind() {
-  const waitingHq = BOT_IDS.some(id => hq.bots[id].state === 'waiting');
+  const waitingHq = BOT_IDS.some(id => hq.bots[id].state === 'waiting' && botIsFresh(id));
   const waitingChief = data.agents.chief && data.agents.chief.state === 'waiting';
   if (waitingHq || waitingChief) return 'needs';
-  const workingHq = BOT_IDS.some(id => hq.bots[id].state === 'working' || hq.bots[id].state === 'error');
-  const workingC  = CONTENT_KEYS.some(k => {
+  const workingHq = BOT_IDS.some(id => (hq.bots[id].state === 'working' || hq.bots[id].state === 'error') && botIsFresh(id));
+  const workingC = (DEMO.on || !isStale(missionLastMs())) && CONTENT_KEYS.some(k => {
     const s = data.agents[k].state;
     return s === 'working' || s === 'handoff' || s === 'rejected';
   });
   if (workingHq || workingC) return 'working';
   return 'sleeping';
 }
+const relSpan = (ms, cls) => `<span class="rel ${cls || ''}" data-ts="${ms || 0}" title="${esc(fmtFull(ms))}">${esc(relTime(ms))}</span>`;
+const knownState = s => (STATE_COL[s] ? s : 'idle');
+const initials = name => {
+  const w = String(name || '?').trim().split(/\s+/);
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+};
+const botName = id => String((hq.bots[id] && hq.bots[id].name) || BOTS[id].name).split(' · ')[0];
+
 function renderHeader() {
   const k = statusKind();
   const pill = $('pill');
-  pill.className = 'pill ' + k;
-  pill.innerHTML = '<i></i><span>' + (k === 'needs' ? 'Needs you' : k === 'working' ? 'Working' : 'Sleeping') + (DEMO.on ? ' · DEMO' : '') + '</span>';
+  const stale = BOT_IDS.filter(id => !botIsFresh(id) && (hq.bots[id].state === 'working' || hq.bots[id].state === 'waiting')).length;
+  const label = k === 'needs' ? 'Needs you' : k === 'working' ? 'Working' : 'Quiet';
+  pill.className = k + (k === 'sleeping' ? '' : ' live');
+  pill.innerHTML = '<span class="sdot"></span><span>' + label + (DEMO.on ? '<span class="dm"> · Demo</span>' : '') + '</span>';
+  pill.title = k === 'sleeping' && stale
+    ? 'Nothing is active right now. ' + stale + ' bot report(s) still say working/waiting but are over 24h old, so they are not counted.'
+    : 'Overall status from reports updated in the last 24 hours';
+  const mb = $('missionBar');
   if (data.mission) {
+    const last = missionLastMs(), closed = missionClosed();
+    mb.classList.toggle('stale', isStale(last) && !closed);
     $('mTitle').textContent = data.mission.title || 'Untitled mission';
-    $('mStage').textContent = 'Stage  ·  ' + (data.mission.stage || '—');
+    $('mStage').textContent = (closed ? 'Closed' : 'Stage · ' + (data.mission.stage || '—')) + ' · updated ' + relTime(last);
+    mb.title = (DEMO.on ? 'DEMO mission (sample data). ' : '') + 'Last update ' + fmtFull(last);
   } else {
+    mb.classList.remove('stale');
     $('mTitle').textContent = 'No mission running';
     $('mStage').textContent = 'All stations standing by';
+    mb.title = '';
   }
-}
-function renderRoster() {
-  const el = $('roster');
-  el.innerHTML = BOT_IDS.map(id => {
-    const b = hq.bots[id];
-    const col = STATE_COL[b.state] || '#8a97b3';
-    const task = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
-    return `<div class="trow${focused===id?' on':''}" data-bot="${esc(id)}">
-      <span class="dot" style="color:${col}"></span>
-      <div class="who">${esc(b.name)} <small>${esc(ZONES[b.zone].label)}</small></div>
-      <div class="st">${esc(b.state)}</div>
-      <div class="task">${esc(task)}</div>
-    </div>`;
-  }).join('');
-  $('rosterCount').textContent = BOT_IDS.length + ' stations';
-  el.querySelectorAll('.trow').forEach(row => row.addEventListener('click', () => focusBot(row.dataset.bot)));
+  renderMission();
+  const nEv = mergedFeed().length;
+  $('nFeed').textContent = nEv ? String(Math.min(nEv, 99)) + (nEv > 99 ? '+' : '') : '';
 }
 
-let feedFilter = 'all';
+function renderMission() {
+  const el = $('missionBody');
+  const m = data.mission;
+  if (!m) { el.innerHTML = '<div class="empty">No mission running.<br>All stations are standing by.</div>'; return; }
+  const last = missionLastMs(), closed = missionClosed(), waiting = data.agents.chief.state === 'waiting';
+  const active = CONTENT_KEYS.some(k => ['working', 'handoff', 'rejected'].includes(data.agents[k].state));
+  const kind = DEMO.on ? 'waiting' : closed ? 'done' : waiting ? 'waiting' : (active && !isStale(last)) ? 'working' : 'idle';
+  const chip = DEMO.on ? 'Demo · sample data' : closed ? 'Closed' : waiting ? 'Awaiting approval' : (active && !isStale(last)) ? 'In progress' : 'Not live';
+  const note = DEMO.on ? 'This is a made-up playback. Nothing here is real.'
+    : closed ? 'Completed. Nothing is running for this mission.'
+    : isStale(last) ? 'No update for ' + relTime(last).replace(' ago', '') + '. This mission is not live.'
+    : 'Last update ' + relTime(last) + '.';
+  const stages = m.stages || [];
+  let cur = stages.indexOf(m.stage); if (closed) cur = stages.length;
+  const steps = stages.map((st, i) => `<div class="step ${i < cur ? 'past' : i === cur ? 'cur' : ''}">${esc(st)}</div>`).join('');
+  const c = data.board.counts, ver = data.board.sources.filter(s => s.verified).length;
+  const facts = [
+    `<div class="fact wide"><span>Last update</span><b>${relSpan(last)}</b><small>${esc(fmtFull(last))}</small></div>`,
+    m.startedAt ? `<div class="fact wide"><span>Started</span><b>${esc(fmtFull(tms(m.startedAt)))}</b></div>` : '',
+    `<div class="fact"><span>Run time</span><b>${esc(fmtDur(c.runtime))}</b></div>`,
+    `<div class="fact"><span>Handoffs</span><b>${c.handoffs}</b></div>`,
+    `<div class="fact"><span>Rejects</span><b>${c.rejects}</b></div>`,
+    data.board.sources.length ? `<div class="fact"><span>Verified sources</span><b>${ver}/${data.board.sources.length}</b></div>` : '',
+  ].join('');
+  const agents = CONTENT_KEYS.map(k => {
+    const bot = AGENT_TO_BOT[k], s = knownState(data.agents[k].state);
+    return `<span class="spill s-${s}" title="${esc(data.agents[k].message || '')}"><span class="sdot"></span>${esc(ROLE_SHORT[bot])} · ${esc(data.agents[k].state)}</span>`;
+  }).join('');
+  el.innerHTML = `<span class="m-chip s-${kind}"><span class="sdot"></span>${esc(chip)}</span>
+    <div class="m-title">${esc(m.title || 'Untitled mission')}</div>
+    <p class="m-note">${esc(note)}</p>
+    <div class="facts">${facts}</div>
+    <div class="steps">${steps}</div>
+    <div class="agents">${agents}</div>`;
+}
+
+function renderRoster() {
+  const el = $('roster');
+  const rows = BOT_IDS.map(id => {
+    const b = hq.bots[id], ts = tms(b.lastUpdate);
+    return { id, b, ts, stale: !botIsFresh(id) };
+  });
+  rows.sort((a, b) => (a.stale - b.stale) || (b.ts - a.ts));
+  const nFresh = rows.filter(r => !r.stale).length;
+  const card = ({ id, b, ts, stale }) => {
+    const st = knownState(b.state), z = ZONES[b.zone] || ZONES.ops;
+    const task = (b.task && b.task.trim()) ? b.task : (b.message || 'No report yet');
+    const msg = (b.message && b.message !== 'No report yet' && b.message !== task) ? b.message : '';
+    const live = st === 'working' && !stale;
+    return `<div class="trow s-${st}${live ? ' live' : ''}${stale ? ' stale' : ''}${focused === id ? ' on' : ''}" data-bot="${esc(id)}" style="--zc:${z.color}" title="${esc(b.name)}">
+      <div class="av">${esc(initials(botName(id)))}</div>
+      <div class="hd"><span class="nm">${esc(botName(id))}</span><span class="spill"><span class="sdot"></span>${esc(b.state)}</span></div>
+      <div class="task">${esc(task)}</div>
+      ${msg && !stale ? `<div class="msg">${esc(msg)}</div>` : ''}
+      <div class="meta"><span class="zn">${esc(z.label)}</span>${stale ? '<span class="stl">Stale</span>' : ''}${relSpan(ts, 'age')}</div>
+    </div>`;
+  };
+  const fresh = rows.filter(r => !r.stale), old = rows.filter(r => r.stale);
+  el.innerHTML = (fresh.length ? `<div class="group-h"><span>Updated in the last 24h</span><span>${fresh.length}</span></div>` + fresh.map(card).join('') : '')
+    + (old.length ? `<div class="group-h"><span>No update in 24h+</span><span>${old.length}</span></div>` + old.map(card).join('') : '');
+  $('nRoster').textContent = String(BOT_IDS.length);
+  $('rosterStrip').innerHTML = `<span><b>${nFresh}</b> of ${BOT_IDS.length} reported in 24h</span>` +
+    (hq.updatedAt ? `<span class="src">Synced ${relSpan(tms(hq.updatedAt))}</span>` : '');
+}
+
+let feedFilter = 'all', feedSeen = false, logPainted = false;
 function renderFilters() {
   const el = $('filters');
   const chips = ['all', ...Object.keys(ZONES)];
   el.innerHTML = chips.map(z =>
-    `<button data-z="${z}" class="${feedFilter===z?'on':''}">${z==='all'?'All':ZONES[z].label}</button>`
+    `<button type="button" data-z="${z}" class="${feedFilter === z ? 'on' : ''}">${z === 'all' ? 'All' : ZONES[z].label}</button>`
   ).join('');
-  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { feedFilter = b.dataset.z; renderFilters(); renderLog(); }));
 }
 
 const fresh = new Map();
+const animated = new Set();
 function evKey(e) { return [e.time, e.bot || e.agent, e.state, e.message, e.toAgent || ''].join('|'); }
 function mergedFeed() {
   const out = [];
@@ -2183,30 +2318,50 @@ function renderLog() {
   const evs = mergedFeed().filter(e => feedFilter === 'all' || e.zone === feedFilter);
   const el = $('log');
   if (!evs.length) { el.innerHTML = '<div class="empty">No events yet.</div>'; return; }
-  el.innerHTML = evs.slice(0, 50).map(e => {
-    const col = STATE_COL[e.state] || '#8a97b3';
-    const cls = fresh.has(e.key) ? ' fresh' : '';
-    return `<div class="erow${cls}">
-      <div class="meta"><b>${esc(e.name)}</b><span>${esc(fmtIST(tms(e.time)))} · <span style="color:${col}">${esc(e.state)}</span></span></div>
-      <div class="msg">${esc(e.message || '')}</div>
+  const now = Date.now(), today = dayKeyFmt.format(now), yest = dayKeyFmt.format(now - 86400000);
+  let lastDay = '', html = '';
+  evs.slice(0, 60).forEach((e, i) => {
+    const ms = tms(e.time), dk = ms ? dayKeyFmt.format(ms) : 'unknown';
+    if (dk !== lastDay) {
+      lastDay = dk;
+      html += `<div class="day">${dk === today ? 'Today' : dk === yest ? 'Yesterday' : ms ? esc(dayLblFmt.format(ms)) : 'No date'}</div>`;
+    }
+    const st = knownState(e.state);
+    const isNew = fresh.has(e.key);
+    const enter = (!logPainted && i < 12) || (isNew && !animated.has(e.key));
+    if (isNew) animated.add(e.key);
+    html += `<div class="erow s-${st}${isNew ? ' fresh' : ''}${enter ? ' enter' : ''}" style="--d:${logPainted ? 0 : (i * 0.035).toFixed(3)}s">
+      <span class="sdot"></span>
+      <div><div class="top"><span class="who">${esc(String(e.name).split(' · ')[0])}<span>${esc(e.state)}</span></span>
+        <time title="${esc(fmtFull(ms) + ' · ' + relTime(ms))}">${ms ? esc(hmFmt.format(ms)) : '--:--'}</time></div>
+      <div class="msg">${esc(e.message || '')}</div></div>
     </div>`;
-  }).join('');
+  });
+  el.innerHTML = html;
+  logPainted = true;
 }
 
+function recentStamp(ms) {
+  const same = dayKeyFmt.format(ms) === dayKeyFmt.format(Date.now());
+  return (same ? '' : dayLblFmt.format(ms) + ' ') + hmFmt.format(ms);
+}
 function renderCard() {
   if (!focused) return;
   const id = focused;
-  const b = hq.bots[id], meta = BOTS[id];
+  const b = hq.bots[id], meta = BOTS[id], ts = tms(b.lastUpdate), stale = !botIsFresh(id), st = knownState(b.state);
+  const card = $('card');
+  card.style.setProperty('--zc', (ZONES[b.zone] || ZONES.ops).color);
   $('cZone').textContent = (ZONES[b.zone] || {}).label || b.zone;
   $('cName').textContent = b.name;
-  $('cState').textContent = b.state;
-  $('cState').style.color = STATE_COL[b.state] || '';
+  $('cState').className = 's-' + st + (st === 'working' && !stale ? ' live' : '');
+  $('cState').innerHTML = `<span class="spill"><span class="sdot"></span>${esc(b.state)}</span>`;
   $('cRole').textContent = meta.role;
   const rows = [
     ['Task', (b.task && b.task.trim()) ? b.task : '—'],
     ['Status', b.message || 'No report yet'],
-    ['Updated', b.lastUpdate ? fmtIST(tms(b.lastUpdate)) + ' IST' : '—'],
+    ['Updated', ts ? relTime(ts) + ' · ' + fmtFull(ts) : '—'],
   ];
+  if (stale && ts) rows.push(['', 'Stale: no update in 24h+. This may not reflect what the bot is doing now.', 'stalenote']);
   if (b.metrics) {
     Object.keys(b.metrics).forEach(k => {
       if (k === 'sourceFile') return;
@@ -2222,10 +2377,10 @@ function renderCard() {
   }
   const board = boardSummary(id);
   if (board) rows.push(['Board', board]);
-  $('cKv').innerHTML = rows.map(([k,v]) => `<span>${esc(k)}</span><div>${esc(v)}</div>`).join('');
+  $('cKv').innerHTML = rows.map(([k, v, cls]) => `<span>${esc(k)}</span><div${cls ? ` class="${cls}"` : ''}>${esc(v)}</div>`).join('');
   const recent = mergedFeed().filter(e => e.bot === id).slice(0, 5);
   $('cRecent').innerHTML = recent.length
-    ? recent.map(e => `<div>${esc(fmtIST(tms(e.time)))} · ${esc(e.state)} — ${esc(e.message || '')}</div>`).join('')
+    ? recent.map(e => { const ms = tms(e.time); return `<div><time title="${esc(fmtFull(ms))}">${esc(recentStamp(ms))}</time>${esc(e.state)} — ${esc(e.message || '')}</div>`; }).join('')
     : '<div class="empty" style="padding:8px 0">No recent events.</div>';
 }
 
@@ -2245,10 +2400,11 @@ function buildPeopleRow() {
   const el = $('people');
   const core = ['ceo', 'atlas', 'vemisis', 'forge', 'vickie'];
   const rest = BOT_IDS.filter(id => !core.includes(id));
-  el.innerHTML = '<span class="lbl">Click a person</span>' +
+  el.innerHTML = '<span class="lbl">Focus</span>' +
     core.map(id => `<button class="core" data-bot="${id}">${esc(ROLE_SHORT[id])}</button>`).join('') +
     '<span class="sep"></span>' +
     rest.map(id => `<button data-bot="${id}">${esc(shortName(id))}</button>`).join('');
+  el.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     if (focused === b.dataset.bot) { exitFocus(); return; }
     if (fly) { fly = null; controls.enabled = true; }
@@ -2297,7 +2453,7 @@ function updateTags() {
     // Hide if the person's torso is off-screen so tags don't float over other desks.
     _tv.copy(p.group.position); _tv.y += 1.05; _tv.project(camera);
     const dist = camera.position.distanceTo(p.group.position);
-    if (_tv.z > 1 || _tv.z < -1 || _tv.x < -1.05 || _tv.x > 1.05 || _tv.y < -1.2 || _tv.y > 1.2 || dist > 12.2) {
+    if (_tv.z > 1 || _tv.z < -1 || _tv.x < -1.05 || _tv.x > 1.05 || _tv.y < -1.2 || _tv.y > 1.2 || dist > 40) {
       el.style.display = 'none'; return;
     }
     _tv.copy(p.group.position);
@@ -2305,11 +2461,12 @@ function updateTags() {
     _tv.project(camera);
     const px = (_tv.x * 0.5 + 0.5) * w, py = (-_tv.y * 0.5 + 0.5) * h;
     // Don't paint tags under the header, roster, demo dock, or people bar.
-    if (px < 8 || px > w - 380 || py < 78 || py > h - 70) { el.style.display = 'none'; return; }
+    const ph = isPhone();
+    if (px < (ph ? 70 : 64) || px > w - (ph ? 70 : 400) || py < (ph ? 64 : 84) || py > h - (ph ? 140 : 80)) { el.style.display = 'none'; return; }
     el.style.display = 'block';
     el.style.left = px.toFixed(1) + 'px';
     el.style.top = py.toFixed(1) + 'px';
-    const sc = clamp(9 / Math.max(dist, 1), 0.62, 1.15);
+    const sc = clamp(11 / Math.max(dist, 1), 0.85, 1.15);
     el.style.transform = 'translate(-50%,-100%) scale(' + sc.toFixed(3) + ')';
     el.style.zIndex = String(1000 - Math.round(dist * 10));
     const st = personState(id);
@@ -2327,7 +2484,7 @@ function renderApproval() {
   if (!waiting) { panel.classList.remove('show'); return; }
   panel.classList.add('show');
   const h2 = panel.querySelector('h2');
-  if (h2) h2.textContent = DEMO.on ? 'Needs you: approve  ·  DEMO' : 'Needs you: approve';
+  if (h2) h2.textContent = DEMO.on ? 'Needs you: approve · demo' : 'Needs you: approve';
   const d = data.board.draft || '';
   if (d !== draftShown) {
     draftShown = d;
@@ -2376,30 +2533,49 @@ $('btnChanges').addEventListener('click', () => {
 });
 $('note').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnChanges').click(); e.stopPropagation(); });
 
-(function setupMobilePanels() {
-  const btn = $('sideToggle');
-  const backdrop = $('sideBackdrop');
-  if (!btn) return;
-  const sync = () => {
-    const open = document.body.classList.contains('side-open');
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.textContent = open ? 'Close roster' : 'Roster & live feed';
-    if (backdrop) backdrop.hidden = !open;
-  };
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.body.classList.toggle('side-open');
-    sync();
-  });
-  if (backdrop) backdrop.addEventListener('click', () => {
-    document.body.classList.remove('side-open');
-    sync();
-  });
-  sync();
+const isPhone = () => window.matchMedia('(max-width: 640px)').matches;
+function syncTabs() {
+  const open = !isPhone() || document.body.classList.contains('sheet-open');
+  const cur = $('sheet').dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', open && b.dataset.tab === cur ? 'true' : 'false'));
+}
+function setTab(name, toggle) {
+  const body = document.body, phone = isPhone();
+  if (phone && toggle && body.classList.contains('sheet-open') && $('sheet').dataset.tab === name) body.classList.remove('sheet-open');
+  else { $('sheet').dataset.tab = name; if (phone) body.classList.add('sheet-open'); }
+  if (name === 'feed' && !feedSeen) { feedSeen = true; logPainted = false; renderLog(); }
+  syncTabs();
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  if (isPhone() && focused) exitFocus();
+  setTab(b.dataset.tab, true);
+});
+$('roster').addEventListener('click', e => { const r = e.target.closest('.trow'); if (r) focusBot(r.dataset.bot); });
+$('filters').addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (b) { feedFilter = b.dataset.z; renderFilters(); renderLog(); } });
+renderer.domElement.addEventListener('pointerdown', () => { if (isPhone() && document.body.classList.contains('sheet-open')) { document.body.classList.remove('sheet-open'); syncTabs(); } });
+syncTabs();
+
+// Demo controls live in a small popover that is closed by default
+(function setupDemoMenu() {
+  const btn = $('demoBtn'), pop = $('demo');
+  const set = open => { pop.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(!pop.classList.contains('open')); });
+  document.addEventListener('click', e => { if (pop.classList.contains('open') && !pop.contains(e.target)) set(false); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
 })();
 
-function tickClock() { $('clock').textContent = fmtIST(Date.now()); }
+function tickClock() { const n = Date.now(); $('clock').textContent = fmtIST(n); $('date').textContent = dayLblFmt.format(n); }
 setInterval(tickClock, 1000); tickClock();
+// keep "3h ago" labels fresh without re-rendering the lists
+function tickRel() {
+  document.querySelectorAll('.rel[data-ts]').forEach(el => { const t = relTime(+el.dataset.ts); if (el.textContent !== t) el.textContent = t; });
+  if (document.visibilityState !== 'hidden') { renderHeaderLight(); }
+}
+function renderHeaderLight() {
+  if (data.mission) $('mStage').textContent = (missionClosed() ? 'Closed' : 'Stage · ' + (data.mission.stage || '—')) + ' · updated ' + relTime(missionLastMs());
+}
+setInterval(tickRel, 20000);
 
 /* =====================================================================
    DATA INGEST + POLLING
@@ -2614,9 +2790,9 @@ function demoStart() {
   data = normalizeMission({});
   data.board.counts = { handoffs: 0, rejects: 0, runtime: 0 };
   hq = JSON.parse(JSON.stringify(DEMO.liveHq));
-  ['ceo', 'atlas', 'vemisis', 'forge', 'vickie'].forEach(id => { hq.bots[id].state = 'sleeping'; hq.bots[id].task = 'DEMO preview'; hq.bots[id].message = 'DEMO preview — sample data'; hq.bots[id].metrics = {}; });
+  ['ceo', 'atlas', 'vemisis', 'forge', 'vickie'].forEach(id => { hq.bots[id].state = 'sleeping'; hq.bots[id].task = 'DEMO preview'; hq.bots[id].message = 'DEMO preview — sample data'; hq.bots[id].metrics = {}; hq.bots[id].lastUpdate = new Date().toISOString(); });
   DEMO.steps = demoScript(); DEMO.i = 0; DEMO.wait = 0;
-  $('dPlay').textContent = 'Stop demo (back to live)'; $('dPlay').classList.add('stop');
+  $('dPlay').textContent = 'Stop demo, back to live'; $('dPlay').classList.add('stop'); 
   draftShown = null; setMsg('', '');
   demoRender();
 }
@@ -2627,7 +2803,7 @@ function demoStop() {
   data = DEMO.liveMission || normalizeMission({});
   hq = DEMO.liveHq || hq;
   DEMO.steps = [];
-  $('dPlay').textContent = 'Demo playback'; $('dPlay').classList.remove('stop');
+  $('dPlay').textContent = 'Start demo'; $('dPlay').classList.remove('stop'); 
   draftShown = null; setMsg('', '');
   demoRender();
 }
@@ -2653,25 +2829,28 @@ function demoDecision(decision) {
 }
 $('dPlay').addEventListener('click', () => { DEMO.on ? demoStop() : demoStart(); });
 $('dSpeed').addEventListener('click', () => { DEMO.speed = DEMO.speed >= 3 ? 1 : DEMO.speed + 1; $('dSpeed').textContent = 'Speed ' + DEMO.speed + 'x'; });
-$('dRej').addEventListener('click', () => { DEMO.reject = !DEMO.reject; $('dRej').classList.toggle('on', DEMO.reject); $('dRej').textContent = 'Reviewer reject: ' + (DEMO.reject ? 'ON' : 'OFF'); });
+$('dRej').addEventListener('click', () => { DEMO.reject = !DEMO.reject; $('dRej').classList.toggle('on', DEMO.reject); $('dRej').textContent = 'Reviewer reject: ' + (DEMO.reject ? 'on' : 'off'); });
 
 /* =====================================================================
    MAIN LOOP + INTRO + BOOT
    ===================================================================== */
 const clock = new THREE.Clock();
 let lastPaint = 0;
-let intro = { el: 0, dur: 4.5, done: false };
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let intro = { el: 0, dur: REDUCED ? 0.01 : 4.2, done: false };
 camera.position.copy(INTRO_POS);
 controls.target.copy(INTRO_TGT);
 
 function animate() {
   if (window.__STOPPED) return;
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
+  const cdt = Math.min(rawDt, 0.5); // camera moves follow wall-clock time even when frames are slow
   const t = clock.elapsedTime;
 
   if (!intro.done) {
-    intro.el += dt;
+    intro.el += cdt;
     const k = clamp(intro.el / intro.dur, 0, 1);
     const e = smooth(k);
     camera.position.lerpVectors(INTRO_POS, DEF_POS, e);
@@ -2679,7 +2858,7 @@ function animate() {
     camera.lookAt(controls.target);
     if (k >= 1) { intro.done = true; controls.enabled = !fly; controls.update(); }
   } else if (fly) {
-    fly.el += dt;
+    fly.el += cdt;
     const k = clamp(fly.el / fly.dur, 0, 1), e = smooth(k);
     camera.position.lerpVectors(fly.p0, fly.p1, e);
     controls.target.lerpVectors(fly.t0, fly.t1, e);
@@ -2689,23 +2868,12 @@ function animate() {
     controls.update();
   }
 
-  waterfallUniforms.uTime.value = t;
-  // mist drift
-  const mp = mist.geometry.attributes.position.array;
-  for (let i = 0; i < MIST_N; i++) {
-    mp[i*3]   += mistVel[i].x * dt;
-    mp[i*3+1] += mistVel[i].y * dt;
-    if (mp[i*3+1] > 11) { mp[i*3+1] = 0.2; mp[i*3] = (Math.random()-0.5)*22; }
-  }
-  mist.geometry.attributes.position.needsUpdate = true;
-
   emblem.rotation.y = Math.sin(t * 0.25) * 0.35;
-  emblem.position.y = PLATFORM_Y + 4.6 + Math.sin(t * 0.7) * 0.08;
+  emblem.position.y = EMBLEM_Y + Math.sin(t * 0.7) * 0.08;
 
   HOLOS.forEach(H => {
     if (H.kind === 'holo') {
       H.mesh.position.y = PLATFORM_Y + 3.4 + Math.sin(t * 0.8 + H.t0) * 0.08;
-      H.mesh.material.opacity = 0.8 + Math.sin(t * 7 + H.t0) * 0.04;
     } else if (H.kind === 'plaque') {
       H.mesh.lookAt(camera.position);
     }
@@ -2722,8 +2890,9 @@ function animate() {
     lastPaint = now;
     paintTV();
     if (fresh.size) {
-      fresh.forEach((v, k) => { if (v < now) fresh.delete(k); });
-      renderLog();
+      let dropped = false;
+      fresh.forEach((v, k) => { if (v < now) { fresh.delete(k); dropped = true; } });
+      if (dropped) renderLog();
     }
   }
   if (composer.enabled !== false) composer.render();
@@ -2746,6 +2915,7 @@ function animate() {
   }
 }
 
+fitStage();
 renderFilters();
 buildTags(); buildPeopleRow();
 renderHeader(); renderRoster(); renderLog(); renderApproval();
